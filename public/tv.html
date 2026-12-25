@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Bonde Sem Freio</title><meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="base.css">
 <style>
-html,body{height:100%;overflow:hidden;background:#241a33;font:700 26px/1.25 Nunito,Arial,sans-serif;color:var(--ink)}
+html,body{height:100%;overflow:hidden;background:#0d0d0d;font:700 26px/1.25 Nunito,Arial,sans-serif;color:var(--ink)}
 #palco{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
 #palco>div{position:absolute}
 #bg,#over,#board{left:0;top:0;width:1920px;height:1080px}
@@ -25,11 +25,11 @@ html,body{height:100%;overflow:hidden;background:#241a33;font:700 26px/1.25 Nuni
 .voa .pou{animation:pou .8s ease-out}@keyframes pou{0%{opacity:1;transform:scale(.2)}30%{opacity:1;transform:scale(1.15)}80%{opacity:1;transform:scale(1)}}
 .voa .alma{animation:alma 6s ease-out 1s forwards}@keyframes alma{0%{opacity:0}15%{opacity:1}100%{opacity:.95;transform:translateY(-90px)}}
 
-.dois .nome,.dois .porem{font-size:19px}
+
 .info{position:absolute;left:176px;bottom:0;width:240px}
-.nome{background:#fff;border:4px solid var(--ink);border-radius:12px;padding:0 0 9px;font-size:26px;line-height:1.1;overflow:hidden}
+.nome{background:#fff;border:4px solid var(--ink);border-radius:12px;padding:0 0 9px;font:400 28px/1.02 Patrick,Nunito,sans-serif;text-transform:uppercase;-webkit-text-stroke:.7px;overflow:hidden}
 .nome i{display:block;height:12px;border-bottom:4px solid var(--ink);margin-bottom:7px}.nome span{display:block;padding:0 11px}
-.porem{background:var(--mod);border:4px solid var(--ink);border-radius:4px;margin:-3px -6px 0 12px;padding:6px 10px 8px;font-size:23px;line-height:1.08;transform:rotate(-1.5deg);position:relative}
+.porem{background:#fff;border:4px solid var(--ink);border-radius:4px;margin:-3px -6px 0 12px;padding:6px 10px 8px;font:400 25px/1.02 Patrick,Nunito,sans-serif;text-transform:uppercase;-webkit-text-stroke:.6px;transform:rotate(-1.5deg);position:relative}.dois .nome,.dois .porem{font-size:20px}.porem b{color:var(--verm);font-weight:400}
 #hud{left:0;top:0;width:1920px;height:116px;background:var(--ink);color:var(--creme);z-index:8}
 #hud .rod{position:absolute;left:44px;top:22px;font-size:24px;line-height:1.3;color:var(--sol);width:150px}
 #hud h1{position:absolute;left:210px;top:0;height:116px;width:1130px;display:flex;align-items:center;font-size:46px}
@@ -43,11 +43,11 @@ html,body{height:100%;overflow:hidden;background:#241a33;font:700 26px/1.25 Nuni
 .p span{display:inline-block;background:var(--creme);border:3px solid var(--ink);border-radius:20px;padding:4px 10px 5px;max-width:138px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-6px;position:relative}
 .p.off{opacity:.45}.p.condutor span{background:var(--sol)}.p.disputa span{background:var(--coral)}.p.plateia{opacity:.8}
 .p em{position:absolute;left:14px;top:2px;min-width:32px;height:32px;border:3px solid var(--ink);border-radius:16px;background:#fff;font:400 19px/27px 'Lilita One'}
-.misterio .boneco{opacity:.8}
+.misterio .boneco{left:60px;transform:rotate(-3deg)}
 .p.ok:after{content:'';position:absolute;right:18px;top:4px;width:34px;height:34px;border-radius:50%;border:4px solid var(--ink);background:#7fe08a}
 .p.ok:before{content:'';position:absolute;right:30px;top:10px;width:7px;height:14px;border:solid var(--ink);border-width:0 5px 5px 0;transform:rotate(40deg);z-index:1}
 #over{z-index:7;pointer-events:none}#over>*{pointer-events:auto}
-.veu{position:absolute;left:0;top:250px;width:1920px;height:830px;background:rgba(36,26,51,.9)}
+.veu{position:absolute;left:0;top:250px;width:1920px;height:830px;background:rgba(13,13,13,.9)}
 .col{position:absolute;top:268px;width:910px;height:790px}
 .col>h2{height:62px;border:5px solid var(--ink);border-radius:12px;font-size:36px;line-height:50px;padding:0 22px}
 .grade{display:grid;grid-gap:14px;margin-top:14px;height:676px}
@@ -57,17 +57,17 @@ html,body{height:100%;overflow:hidden;background:#241a33;font:700 26px/1.25 Nuni
 .op .fig svg{height:94%;width:92%}
 .peq .op{font-size:29px}.peq .op .fig{width:140px;margin-right:12px}
 .op small{display:block;font-size:.76em;color:#6a4a10;background:var(--mod);border-radius:6px;padding:3px 9px;margin-top:7px;line-height:1.15}
-.mega{position:absolute;top:290px;width:560px;border-radius:26px;text-align:center;animation:vira .7s cubic-bezier(.3,1.5,.6,1) both}
+.mega{position:absolute;top:310px;width:720px;height:500px;border-radius:34px;padding:38px 40px;animation:vira .7s cubic-bezier(.3,1.5,.6,1) both}
 @keyframes vira{from{transform:scale(.2) rotate(-25deg);opacity:0}}
-.mega .fig{height:390px;display:flex;align-items:center;justify-content:center;border-bottom:5px solid var(--ink)}.mega .fig svg{height:360px;width:360px}
-.mega h2{font-size:42px;padding:22px 26px 10px}.mega p{font-size:27px;padding:0 26px 22px}
-.faixa{position:absolute;left:0;width:1920px;top:400px;background:var(--sol);border:solid var(--ink);border-width:8px 0;text-align:center;padding:34px 0 40px;animation:faixa 4s both;transform:rotate(-2deg) scale(1.05)}
+.mega .fig{position:absolute;right:26px;bottom:20px;background:none}.mega .fig svg{display:block;height:240px;width:220px}.mega .seta{position:absolute;left:34px;bottom:104px;width:130px;height:88px}
+.mega h2{font:700 45px/1.16 Mali,'Comic Sans MS',cursive}.mega p{position:absolute;left:34px;bottom:24px;width:420px;font-size:24px;line-height:1.15}
+.faixa{position:absolute;left:0;width:1920px;top:400px;background:var(--verm);color:#fff;border:solid var(--ink);border-width:8px 0;text-align:center;padding:34px 0 40px;animation:faixa 4s both;transform:rotate(-2deg) scale(1.05)}
 .faixa h2{font-size:130px}.faixa p{font-size:42px}
 @keyframes faixa{0%{transform:translateX(-2000px) rotate(-2deg)}10%,80%{transform:rotate(-2deg) scale(1.05)}100%{transform:translateX(2100px) rotate(-2deg)}}
 .vered{position:absolute;left:0;width:1920px;top:256px;text-align:center;animation:entra .5s both}
 .vered div{display:inline-block;background:var(--creme);border:7px solid var(--ink);border-radius:22px;padding:16px 50px 20px}.vered h2{font-size:64px}
 #lobby,#fim{z-index:10;left:0;top:0;width:1920px;height:1080px}
-#lobby h1{position:absolute;left:90px;top:54px;font-size:170px;line-height:.86;color:var(--creme);-webkit-text-stroke:0;text-shadow:0 7px 0 var(--ink),5px 0 0 var(--ink),-5px 0 0 var(--ink),0 -5px 0 var(--ink),5px 8px 0 var(--ink),-5px 8px 0 var(--ink)}
+#lobby h1{position:absolute;left:90px;top:54px;font-size:170px;line-height:.86;color:var(--verm);-webkit-text-stroke:0;text-shadow:0 7px 0 var(--ink),5px 0 0 var(--ink),-5px 0 0 var(--ink),0 -5px 0 var(--ink),5px 8px 0 var(--ink),-5px 8px 0 var(--ink)}
 #lobby .bt{position:absolute;left:80px;top:432px;width:640px}#lobby .bt svg{width:640px;display:block}
 .bilhete{position:absolute;left:1190px;top:48px;width:640px;height:700px;background:var(--creme);border:7px solid var(--ink);border-radius:26px;text-align:center;padding:26px}
 .bilhete .q{width:430px;height:430px;margin:10px auto 0;background:#fff;padding:14px}.bilhete .q svg{width:402px;height:402px;display:block}
@@ -84,7 +84,7 @@ button.on{background:var(--sol)}button:focus-visible{outline:7px solid #8fd3f4;o
 .cfg .vai{background:var(--coral);font:400 52px/1 'Lilita One';border-radius:20px;border-color:var(--creme)}.cfg .vai:disabled{background:#6a6177;color:#cfc8dc;font-size:32px;cursor:default}
 #ctl{right:20px;bottom:6px;z-index:12;opacity:.35}#ctl:hover,#ctl:focus-within{opacity:1}#ctl button{font-size:18px;padding:6px 14px;margin-left:6px}
 #pausa{left:0;top:420px;width:1920px;text-align:center;z-index:20;background:var(--ink);color:var(--sol);font:400 110px/200px 'Lilita One'}
-#fim{background:rgba(36,26,51,.88);color:var(--creme);text-align:center}
+#fim{background:rgba(13,13,13,.9);color:var(--creme);text-align:center}
 #fim h1{font-size:92px;padding-top:44px;color:var(--sol)}
 .podio{position:absolute;bottom:0;width:380px;background:var(--sol);border:7px solid var(--ink);border-bottom:0;border-radius:22px 22px 0 0;color:var(--ink);padding-top:16px}
 .podio>svg{position:absolute;left:60px;top:-250px;width:250px;height:250px}.podio h2{font-size:50px;overflow:hidden;text-overflow:ellipsis;padding:0 10px}.podio b{font:400 80px/1 'Lilita One'}
@@ -143,13 +143,13 @@ function titulo(){switch(S.phase){
 
 var VX=[600,1030,1460],VY={A:640,B:1002},corrida='';
 function board(){var h='<div class="sinal lA" style="top:428px">trilho<b>A</b></div><div class="sinal lB" style="top:800px">trilho<b>B</b></div>';
- if(S.phase==='intro'||S.phase==='monta')['A','B'].forEach(function(t){VX.forEach(function(x){h+='<div class="vaga misterio" style="left:'+x+'px;top:'+(VY[t]-300)+'px"><div class="boneco">'+A.person('obj:interroga')+'</div></div>'})});
+ if(S.phase==='intro'||S.phase==='monta')['A','B'].forEach(function(t){VX.forEach(function(x){h+='<div class="vaga misterio" style="left:'+x+'px;top:'+(VY[t]-300)+'px"><div class="boneco">'+A.verso()+'</div></div>'})});
  ['A','B'].forEach(function(t){S.tracks[t].forEach(function(x,i){
-  h+='<div class="vaga" id="v'+x.id+'" style="left:'+VX[i]+'px;top:'+(VY[t]-300)+'px"><div class="alma">'+A.ghost()+'</div><div class="boneco" style="animation-delay:'+(S.phase==='mostra'?i*.9+(t==='B'?.45:0):0)+'s">'+A.person(x.card.s,{rope:1})+'</div><div class="pou">'+A.pow()+'</div><div class="info'+(x.mods.length>1?' dois':'')+'"><div class="nome"><i class="t'+x.card.tp+'"></i><span>'+esc(x.card.t)+'</span></div>'+x.mods.map(function(m){return'<div class="porem">porém… '+esc(m.t)+'</div>'}).join('')+'</div></div>'})});
+  h+='<div class="vaga" id="v'+x.id+'" style="left:'+VX[i]+'px;top:'+(VY[t]-300)+'px"><div class="alma">'+A.ghost()+'</div><div class="boneco" style="animation-delay:'+(S.phase==='mostra'?i*.9+(t==='B'?.45:0):0)+'s">'+A.person(x.card.s,{rope:1})+'</div><div class="pou">'+A.pow()+'</div><div class="info'+(x.mods.length>1?' dois':'')+'"><div class="nome"><i class="t'+x.card.tp+'"></i><span>'+esc(x.card.t)+'</span></div>'+x.mods.map(function(m){return'<div class="porem"><b>porém…</b> '+esc(m.t)+'</div>'}).join('')+'</div></div>'})});
  if(put('board',h))S.tracks.A.concat(S.tracks.B).forEach(function(x){if(!visto[x.id]){visto[x.id]=1;var e=$('v'+x.id);e.className+=' novo'}})}
 function over(){var h='';
  if(S.phase==='intro')h='<div class="faixa"><h2>'+dupla(' × ')+'</h2><p>Rodada '+S.round+' de '+S.rounds+'. '+esc(nomeC())+' está com a mão na alavanca.</p></div>';
- if(S.phase==='cola'){h='<div class="veu"></div>';S.reveal.forEach(function(r,i){h+='<div class="carta mega" style="left:'+(i?1070:290)+'px;animation-delay:'+i*.7+'s"><div class="fig tm">'+fig(r.card)+'</div><h2>'+esc(r.card.t)+'</h2><p>Trilho '+r.trilho+': '+esc(r.alvo)+'</p></div>'})}
+ if(S.phase==='cola'){h='<div class="veu"></div>';S.reveal.forEach(function(r,i){h+='<div class="carta mao mega" style="left:'+(i?1000:200)+'px;animation-delay:'+i*.7+'s"><div class="fig tm">'+fig(r.card)+'</div><h2>'+esc(r.card.t)+'</h2>'+A.seta()+'<p style="font-family:Nunito,Arial;text-transform:none">Trilho '+r.trilho+': '+esc(r.alvo)+'</p></div>'})}
  if(S.phase==='crash'&&corrida==='fim'+S.round){var c=S.crash,o=c.hit==='A'?'B':'A',n=c.palpites.A+c.palpites.B;h='<div class="vered"><div><h2>'+esc(nomeDe(c.donos[o]))+' se salvou! +2</h2><p>O trilho '+c.hit+' era de '+esc(nomeDe(c.donos[c.hit]))+'. '+(c.travou?esc(nomeC())+' travou, e o bonde escolheu sozinho.':n?c.palpites[c.hit]+' de '+n+' na plateia '+(c.palpites[c.hit]===1?'acertou':'acertaram')+' o palpite.':'')+'</p></div></div>'}
  put('over',h)}
 
