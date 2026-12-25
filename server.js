@@ -3,6 +3,7 @@
    TV e celulares recebem o estado por SSE e mandam jogadas por POST. */
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const BARALHO = require('./cartas');
+const ladeira = require('./ladeira/dist/server'); // corrida de rolimã, tudo sob /ladeira
 const PORT = +process.env.PORT || 3000;
 const FAST = +process.env.VELOCIDADE || 1; // só para testes: divide todos os tempos
 const PUB = path.join(__dirname, 'public');
@@ -252,7 +253,7 @@ function bases(req) {
   if (/^(localhost|127\.|\[::1\])/.test(host)) { const l = lanIPs().map(i => 'http://' + i + ':' + PORT); return l.length ? l : ['http://' + host]; }
   return [proto + '://' + host];
 }
-const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', png: 'image/png' };
+const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg' };
 const FILES = new Set(fs.readdirSync(PUB));
 function file(res, name) {
   fs.readFile(path.join(PUB, name), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': MIME[name.split('.').pop()] || 'application/octet-stream', 'Cache-Control': /(woff2|png)$/.test(name) ? 'max-age=604800' : 'no-cache', 'X-Content-Type-Options': 'nosniff' }); res.end(d); });
@@ -273,8 +274,10 @@ function events(req, res, u) {
 const server = http.createServer((req, res) => {
   let u; try { u = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
   const pn = u.pathname;
+  if (pn === '/ladeira' || pn.startsWith('/ladeira/')) return ladeira.handle(req, res);
   if (req.method === 'GET') {
-    if (pn === '/' || pn === '/tv') return file(res, 'tv.html');
+    if (pn === '/') return file(res, 'menu.html');
+    if (pn === '/bonde' || pn === '/tv') return file(res, 'tv.html');
     if (pn === '/events') return events(req, res, u);
     if (pn === '/info') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ bases: bases(req) })); }
     if (pn === '/j' || /^\/[A-Za-z]{4}$/.test(pn)) return file(res, 'celular.html');
@@ -292,6 +295,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(st, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out));
   });
 });
+server.on('upgrade', ladeira.upgrade);
 setInterval(() => { for (const r of rooms.values()) { r.tvs.forEach(s => s.write(':\n\n')); r.players.forEach(p => p.conns.forEach(s => s.write(':\n\n'))); } }, 15000).unref();
 setInterval(() => { for (const r of rooms.values()) if (!r.tvs.size && !live(r).length && Date.now() - r.touched > 3600e3) { clearTimeout(r.timer); rooms.delete(r.code); } }, 300e3).unref();
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? '\n  A porta ' + PORT + ' já está em uso. O jogo talvez já esteja aberto em outra janela.\n' : e); process.exit(1); });

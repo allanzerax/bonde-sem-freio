@@ -1,3 +1,14 @@
+# Jogos de TV e celular
+
+O link abre um menu na TV. Escolha com as setas e o OK do controle; cada jogo mostra o próprio QR para os celulares.
+
+| Jogo | Endereço | Pessoas |
+|---|---|---|
+| Bonde Sem Freio (cartas) | `/bonde` | 3 a 12 |
+| Ladeira Abaixo (corrida de rolimã) | `/ladeira` | 1 a 8 |
+
+A corrida fica na pasta `ladeira/`. Para alterá-la: `cd ladeira && npm install && npm run build`, e suba a pasta `dist` junto. Na corrida o carrinho acelera sozinho: vire com o polegar, segure DERRAPAR nas curvas e solte para ganhar turbo.
+
 # Bonde Sem Freio
 
 Jogo de festa: a TV mostra o bonde, cada pessoa joga pelo celular. De 3 a 12 pessoas.

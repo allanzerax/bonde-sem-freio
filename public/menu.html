@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Qual vai ser?</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/base.css">
+<style>
+html,body{min-height:100%;background:#fff;color:var(--ink);font:700 18px/1.3 Nunito,Arial,sans-serif}
+#p{padding:22px 18px 30px;max-width:560px;margin:0 auto}
+h1{font-size:44px;text-align:center;margin:6px 0 20px}
+a{display:block;position:relative;overflow:hidden;border:5px solid var(--ink);border-radius:24px;margin-bottom:20px;color:var(--ink);text-decoration:none;background:#fff;outline:0}
+.img{height:190px;border-bottom:5px solid var(--ink);background:#fff center/cover no-repeat;text-align:center;overflow:hidden}
+.b .img{background-image:repeating-conic-gradient(#0d0d0d 0 1.2deg,#fff 1.2deg 11deg);background-color:var(--sol)}
+.b .img img{height:92%;margin-top:3%}
+.l .img{background-image:url(/capa-ladeira.jpg);background-position:50% 60%}
+.t{padding:12px 20px 16px}h2{font-size:36px}.b h2{color:var(--verm)}.l h2{color:#0b7f9c}
+.t b{display:inline-block;background:var(--ink);color:#fff;border-radius:9px;padding:2px 12px;margin-top:8px}
+a:focus,a:hover{background:var(--sol)}
+#d{display:none;text-align:center}
+@media(min-width:900px){
+ html,body{height:100%;overflow:hidden}
+ #p{position:absolute;left:50%;top:50%;width:1720px;max-width:none;height:1000px;margin:-500px 0 0 -860px;padding:0;transform:scale(var(--k,1))}
+ h1{font-size:110px;margin:0 0 34px}
+ a{float:left;width:830px;height:740px;border-width:9px;border-radius:44px;margin:0;transition:transform .18s}
+ a+a{margin-left:60px}
+ .img{height:450px;border-bottom-width:9px}.t{padding:22px 40px;font-size:34px}h2{font-size:78px}.t b{padding:4px 20px;border-radius:14px;margin-top:12px}
+ a:focus{transform:scale(1.04);box-shadow:0 0 0 12px var(--verm)}
+ #d{display:block;position:absolute;left:0;right:0;bottom:0;font-size:30px}
+}
+</style></head><body>
+<div id="p"><h1>Qual vai ser?</h1>
+<a class="b" href="/bonde" data-c="/j"><div class="img"><img src="/bonde1.png" alt=""></div><div class="t"><h2>Bonde Sem Freio</h2><p>Dois trilhos, uma alavanca e péssimas escolhas</p><b>3 a 12 pessoas</b></div></a>
+<a class="l" href="/ladeira" data-c="/ladeira/j"><div class="img"></div><div class="t"><h2>Ladeira Abaixo</h2><p>Corrida de rolimã com chinelada e jaca na pista</p><b>1 a 8 pessoas</b></div></a>
+<p id="d">Escolha com as setas do controle e aperte OK</p></div>
+<script>
+(function(){
+var a=[].slice.call(document.querySelectorAll('a')),i=0;
+if(Math.min(screen.width,screen.height)<600)a.forEach(function(e){e.href=e.getAttribute('data-c')});
+function fit(){document.documentElement.style.setProperty('--k',Math.min(innerWidth/1920,innerHeight/1080))}
+addEventListener('resize',fit);fit();
+if(innerWidth>=900)a[0].focus();
+document.addEventListener('keydown',function(e){var k=e.keyCode,d=k===39||k===40?1:k===37||k===38?-1:0;if(!d)return;i=Math.max(0,a.indexOf(document.activeElement));i=Math.max(0,Math.min(a.length-1,i+d));a[i].focus();e.preventDefault()});
+})();
+</script></body></html>

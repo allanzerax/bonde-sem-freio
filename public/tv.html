@@ -82,7 +82,7 @@ button.on{background:var(--sol)}button:focus-visible{outline:7px solid #8fd3f4;o
 <script src="art.js"></script><script src="cena.js"></script><script src="qrcode.js"></script>
 <script>
 (function(){
-if(location.pathname==='/'&&Math.min(screen.width,screen.height)<600){location.replace('/j');return}
+if(location.pathname==='/bonde'&&Math.min(screen.width,screen.height)<600){location.replace('/j');return}
 var A=window.Arte,N=window.Cena,S=null,sala=null,bases=[],bi=0,es=null,fimEm=0,antes={},visto={},$=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
 function put(id,h){if(antes[id]!==h){antes[id]=h;$(id).innerHTML=h;return true}return false}
@@ -151,7 +151,7 @@ function lobby(){var n=S.players.length,f=S.min-n,k=Math.max(3,n)*S.cfg.voltas;
  '<div><h3>Cada um conduz</h3><div class="bts">'+op('1x','voltas',1)+op('2x','voltas',2)+op('3x','voltas',3)+'</div><p>'+k+' rodadas, até '+Math.round(k*({calmo:7,normal:4.6,rapido:3.3})[S.cfg.ritmo])+' min</p></div>'+
  '<div><h3>Ritmo</h3><div class="bts">'+op('Calmo','ritmo','calmo')+op('Normal','ritmo','normal')+op('Rápido','ritmo','rapido')+'</div></div>'+
  '<div><h3>Cartas</h3><div class="bts">'+op('Família','nivel','familia')+op('Sem filtro','nivel','semfiltro')+op('Absurdo','nivel','absurdo')+'</div><p>'+({familia:'Pode jogar com a avó',semfiltro:'Inclui cartas para adultos',absurdo:'Só para maiores de 18. Vai ofender alguém.'})[S.cfg.nivel]+'</p></div>'+
- '<button class="vai" id="vai" '+(f>0?'disabled':'')+'>'+(f>0?'Falta'+(f>1?'m ':' ')+f+(f>1?' pessoas':' pessoa'):'Começar')+'</button></div>'}
+ '<button class="vai" id="vai" '+(f>0?'disabled':'')+'>'+(f>0?'Falta'+(f>1?'m ':' ')+f+(f>1?' pessoas':' pessoa'):'Começar')+'</button></div><button id="menu" style="position:absolute;left:90px;top:8px;font-size:22px;padding:4px 18px">Outros jogos</button>'}
 function final(){var l=S.players.slice().sort(function(a,b){return b.score-a.score}),o=[[1,190,300],[0,570,430],[2,950,220]];
  function lugar(p){return 1+l.filter(function(q){return q.score>p.score}).length}
  return'<h1>'+S.mortos+' atropelados em '+S.rounds+' rodadas</h1>'+o.map(function(q){var p=l[q[0]];if(!p)return'';var g=lugar(p);return'<div class="podio" style="left:'+q[1]+'px;height:'+[430,300,220][g-1]+'px">'+A.avatar(p.av)+'<h2>'+esc(p.name)+'</h2><b>'+p.score+'</b> '+(p.score===1?'ponto':'pontos')+'<br>'+g+'º lugar</div>'}).join('')+'<div class="resto">'+l.slice(3).map(function(p){return'<div><span>'+lugar(p)+'. '+esc(p.name)+'</span><span>'+p.score+'</span></div>'}).join('')+'</div><button class="bot" id="denovo">Jogar de novo</button>'}
@@ -171,7 +171,7 @@ setInterval(relogio,200);
 document.addEventListener('click',function(ev){var b=ev.target.closest?ev.target.closest('button'):null;if(!b||!S)return;
  var k=b.getAttribute('data-k'),v=b.getAttribute('data-v'),o=b.getAttribute('data-op');
  if(k){var c={op:'cfg'};c[k]=k==='voltas'?+v:v;cmd(c)}
- else if(b.id==='vai')cmd({op:'start'});else if(b.id==='denovo')cmd({op:'lobby'});else if(b.id==='troca'){bi=(bi+1)%bases.length;draw()}
+ else if(b.id==='menu')location.href='/';else if(b.id==='vai')cmd({op:'start'});else if(b.id==='denovo')cmd({op:'lobby'});else if(b.id==='troca'){bi=(bi+1)%bases.length;draw()}
  else if(o==='som'){mudo=!mudo;b.textContent=mudo?'Sem som':'Som'}
  else if(o==='lobby'){if(b.textContent==='Encerrar'){b.textContent='Encerrar mesmo?';setTimeout(function(){b.textContent='Encerrar'},3000)}else cmd({op:'lobby'})}
  else if(o)cmd({op:o,phase:S.phase})});
