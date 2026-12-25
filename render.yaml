@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: bonde-sem-freio
+    name: bonde-sem-freio-tv2027
     runtime: node
     plan: free
     buildCommand: "true"
