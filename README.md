@@ -2,6 +2,16 @@
 
 Jogo de festa: a TV mostra o bonde, cada pessoa joga pelo celular. De 3 a 12 pessoas.
 
+## Regras
+
+Cada rodada tem 3 papéis, que giram: uma pessoa conduz e duas competem. As outras são plateia.
+
+1. Em segredo, cada competidor põe 2 inocentes no próprio trilho e 1 culpado no trilho rival.
+2. Os trilhos aparecem, e cada um cola um "porém" em qualquer personagem.
+3. Quem conduz escolhe qual trilho atropelar, sem saber de quem é. Os donos aparecem depois da batida.
+
+Salvar o próprio trilho vale 2 pontos. Acertar o palpite na plateia vale 1.
+
 ## Jogar em casa (mesmo Wi-Fi)
 
 1. Instale o Node.js, versão LTS: https://nodejs.org

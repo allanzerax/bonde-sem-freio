@@ -19,7 +19,7 @@ const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u200b
 /* ---------- salas e cartas ---------- */
 function newRoom() {
   let code; do { code = Array.from({ length: 4 }, () => rnd([...'ABCDEFGHJKLMNPQRSTUVWXYZ'])).join(''); } while (rooms.has(code));
-  const r = { code, key: id(12), cfg: { modo: 'voto', rodadas: 5, pesado: false, ritmo: 'normal' }, players: new Map(), tvs: new Set(), phase: 'lobby', round: 0, step: 0, tracks: { A: [], B: [] }, subs: [], votes: new Map(), touched: Date.now(), mortos: 0, conductor: null, lastCond: null };
+  const r = { code, key: id(12), cfg: { voltas: 2, pesado: false, ritmo: 'normal' }, players: new Map(), tvs: new Set(), phase: 'lobby', round: 0, rounds: 0, donos: {}, poremes: {}, tracks: { A: [], B: [] }, votes: new Map(), touched: Date.now(), mortos: 0, conductor: null };
   rooms.set(code, r); return r;
 }
 function buildDecks(r) {
@@ -32,10 +32,11 @@ function draw(r, t) {
   if (!r.deck[t].length) { r.deck[t] = shuffle(r.trash[t]); r.trash[t] = []; }
   return r.deck[t].pop();
 }
-function fill(r, p) { for (const t of TIPOS) while (p.hand[t].length < 3) { const k = draw(r, t); if (!k) break; p.hand[t].push(k); } }
 const live = r => [...r.players.values()].filter(p => p.on);
 const vip = r => (live(r)[0] || {}).id;
-const active = r => [...r.players.values()].filter(p => p.id !== r.conductor);
+const MAO = { i: 4, c: 3, m: 3 };
+const papel = (r, p) => (['lobby', 'final'].includes(r.phase) ? null : p.id === r.conductor ? 'condutor' : p.id === r.donos.A || p.id === r.donos.B ? 'disputa' : 'plateia');
+const lado = (r, p) => (p.id === r.donos.A ? 'A' : p.id === r.donos.B ? 'B' : null);
 
 /* ---------- tempo ---------- */
 const RITMO = { calmo: 1.6, normal: 1, rapido: .65 };
@@ -52,129 +53,102 @@ function pause(r) {
   else { r.left = Math.max(500, r.end - Date.now()); r.paused = true; clearTimeout(r.timer); }
 }
 
-/* ---------- fases ---------- */
+/* ---------- fases: intro > monta > mostra > porem > cola > decide > crash ---------- */
 function start(r) {
-  buildDecks(r); r.round = 0; r.mortos = 0; r.lastCond = null;
-  for (const p of r.players.values()) { p.score = 0; p.hand = { i: [], c: [], m: [] }; p.wild = 2; p.elected = 0; fill(r, p); }
+  buildDecks(r); r.round = 0; r.mortos = 0;
+  for (const p of r.players.values()) { p.score = 0; p.wild = 2; p.hand = { i: [], c: [], m: [] }; }
+  r.fila = []; r.voltas = r.cfg.voltas;
   nextRound(r);
 }
-function split(r, list) { // divide em dois grupos equilibrados
-  shuffle(list).forEach((p, i) => { p.side = i % 2 ? 'B' : 'A'; });
+/* Escala justa: numa volta, cada pessoa conduz 1 vez e compete 2. A ordem muda a cada volta. */
+function novaVolta(r) {
+  const l = live(r).length >= 3 ? live(r) : [...r.players.values()], o = shuffle(l.map(p => p.id));
+  r.fila = o.map((c, i) => [c, o[(i + 1) % o.length], o[(i + 2) % o.length]]); r.voltas--;
+}
+function recolhe(r) { // carta usada vai para o descarte; a que sobrou na mão volta para o fundo do baralho
+  for (const t of ['A', 'B']) for (const x of r.tracks[t]) for (const k of [x.card, ...x.mods]) if (!k.custom) r.trash[k.tp].push(k);
+  for (const p of r.players.values()) for (const t of TIPOS) { r.deck[t].unshift(...p.hand[t].filter(k => !k.custom)); p.hand[t] = p.hand[t].filter(k => k.custom); }
 }
 function nextRound(r) {
-  for (const t of ['A', 'B']) for (const x of r.tracks[t]) for (const k of [x.card, ...x.mods]) if (!k.custom) r.trash[k.tp].push(k);
-  if (r.round >= r.cfg.rodadas) return final(r);
-  r.round++; r.step = 0; r.result = null; r.reveal = null; r.crash = null; r.conductor = null;
-  r.tracks = { A: [], B: [] };
-  if (r.cfg.modo === 'condutor') {
-    const l = live(r).length ? live(r) : [...r.players.values()];
-    const min = Math.min(...l.map(p => p.drove || 0)), cand = l.filter(p => (p.drove || 0) === min);
-    const c = cand[0]; c.drove = (c.drove || 0) + 1; r.conductor = c.id;
-    split(r, active(r).filter(p => p.on)); active(r).filter(p => !p.on).forEach(p => { p.side = rnd(['A', 'B']); });
+  recolhe(r); r.tracks = { A: [], B: [] };
+  if (!r.fila.length) { if (!r.voltas) return final(r); novaVolta(r); }
+  r.round++; r.reveal = null; r.crash = null; r.votes = new Map(); r.poremes = {};
+  const trio = r.fila.shift(); r.rounds = r.round + r.fila.length + r.voltas * live(r).length;
+  trio.forEach((q, n) => { // quem caiu é substituído por alguém conectado, se houver
+    if ((r.players.get(q) || {}).on) return;
+    const s = live(r).filter(p => !trio.includes(p.id)); if (s.length) trio[n] = rnd(s).id;
+  });
+  r.conductor = trio[0]; const dupla = trio.slice(1).map(q => r.players.get(q));
+  shuffle(dupla); r.donos = { A: dupla[0].id, B: dupla[1].id };
+  for (const p of r.players.values()) { p.gain = []; p.montou = null; p.trocou = {}; }
+  for (const p of dupla) { for (const t of TIPOS) while (p.hand[t].filter(k => !k.custom).length < MAO[t]) p.hand[t].push(draw(r, t)); }
+  r.phase = 'intro'; setTimer(r, 8, x => { x.phase = 'monta'; setTimer(x, 90, toMostra, true); });
+}
+const dono = (r, t) => r.players.get(r.donos[t]);
+const tira = (p, t, k) => { const i = p.hand[t].findIndex(q => q.id === k); return i < 0 ? null : p.hand[t].splice(i, 1)[0]; };
+const poe = (r, t, card) => r.tracks[t].push({ id: id(4), card, mods: [] });
+function toMostra(r) { // quem não montou a tempo leva cartas da própria mão, no sorteio
+  for (const t of ['A', 'B']) { const p = dono(r, t); if (!p.montou) p.montou = { i: shuffle(p.hand.i.slice()).slice(0, 2).map(k => k.id), c: rnd(p.hand.c).id }; }
+  for (const t of ['A', 'B']) for (const k of dono(r, t).montou.i) poe(r, t, tira(dono(r, t), 'i', k));
+  for (const t of ['A', 'B']) { const q = dono(r, other(t)); poe(r, t, tira(q, 'c', q.montou.c)); }
+  r.phase = 'mostra'; setTimer(r, 12, x => { x.phase = 'porem'; setTimer(x, 50, toCola, true); });
+}
+const todos = r => [...r.tracks.A, ...r.tracks.B];
+function toCola(r) {
+  r.reveal = [];
+  for (const t of ['A', 'B']) {
+    const p = dono(r, t), j = r.poremes[p.id] || { k: rnd(p.hand.m).id, alvo: rnd(todos(r)).id };
+    const card = tira(p, 'm', j.k), x = todos(r).find(q => q.id === j.alvo); x.mods.push(card);
+    r.reveal.push({ card: cardView(card), alvo: x.card.t, trilho: r.tracks.A.includes(x) ? 'A' : 'B' });
   }
-  for (const t of ['A', 'B']) r.tracks[t].push({ id: id(4), card: draw(r, 'i'), mods: [], by: null });
-  for (const p of r.players.values()) p.gain = [];
-  r.phase = 'intro'; setTimer(r, 9, toPick);
+  shuffle(r.reveal); // a ordem não pode entregar quem jogou
+  r.phase = 'cola'; setTimer(r, 9, x => { x.phase = 'decide'; x.votes = new Map(); setTimer(x, 90, toCrash, true); });
 }
-function toPick(r) {
-  r.phase = 'pick'; r.subs = []; r.reveal = null;
-  if (r.cfg.modo === 'voto') { split(r, live(r)); [...r.players.values()].filter(p => !p.on).forEach(p => { p.side = rnd(['A', 'B']); }); }
-  for (const p of r.players.values()) { p.swapped = false; fill(r, p); }
-  setTimer(r, r.step === 2 ? 60 : 50, closePick, true);
-}
-// trilho onde a carta do grupo cai: no modo condutor, culpado vai para o rival
-const dest = (r, g) => (r.step === 1 && r.cfg.modo === 'condutor' ? other(g) : g);
-const targets = (r, g) => (r.cfg.modo === 'condutor' ? [...r.tracks.A, ...r.tracks.B] : r.tracks[g]);
-function closePick(r) {
-  for (const g of ['A', 'B']) if (!r.subs.some(s => s.g === g)) r.subs.push({ id: id(4), pid: null, g, card: draw(r, TIPOS[r.step]), alvo: r.step === 2 ? rnd(targets(r, g)).id : null });
-  shuffle(r.subs); r.votes = new Map();
-  if (![...r.players.values()].some(p => p.on && Object.keys(ballot(r, p)).length)) return toReveal(r);
-  r.phase = 'vote'; setTimer(r, 40, toReveal, true);
-}
-function ballot(r, p) { // em quais grupos a pessoa ainda pode votar, e em que cartas
-  const out = {}; if (p.id === r.conductor) return out;
-  for (const g of ['A', 'B']) {
-    if (r.cfg.modo === 'condutor' && p.side !== g) continue;
-    const op = r.subs.filter(s => s.g === g && s.pid !== p.id);
-    if (op.length > 1) out[g] = op.map(s => s.id);
-    else if (op.length === 1 && r.subs.filter(s => s.g === g).length > 1 && r.cfg.modo === 'condutor' && active(r).filter(q => q.side === g).length > 2) out[g] = op.map(s => s.id);
-  }
-  return out;
-}
-function tally(list) { // [chave] -> {win, n, tie}
-  const m = {}; list.forEach(k => { m[k] = (m[k] || 0) + 1; }); return m;
-}
-function toReveal(r) {
-  r.reveal = {};
-  for (const g of ['A', 'B']) {
-    const op = r.subs.filter(s => s.g === g), m = tally([...r.votes.values()].map(v => v[g]).filter(Boolean));
-    const top = Math.max(0, ...op.map(s => m[s.id] || 0)), best = op.filter(s => (m[s.id] || 0) === top), w = rnd(best);
-    const t = dest(r, g), p = r.players.get(w.pid);
-    if (r.step < 2) { r.tracks[t].push({ id: id(4), card: w.card, mods: [], by: w.pid }); }
-    else { const alvo = [...r.tracks.A, ...r.tracks.B].find(x => x.id === w.alvo); if (alvo) alvo.mods.push(w.card); }
-    if (p) { p.elected++; give(r, p, r.cfg.modo === 'voto' ? 2 : 1, 'Sua carta foi eleita'); }
-    r.reveal[g] = { card: w.card, votos: top, total: Object.values(m).reduce((a, b) => a + b, 0), empate: best.length > 1 && op.length > 1, trilho: t, alvo: w.alvo ? nomeAlvo(r, w.alvo) : null };
-  }
-  for (const s of r.subs) if (!s.card.custom && s.card !== r.reveal[s.g].card) r.trash[s.card.tp].push(s.card);
-  r.phase = 'reveal'; setTimer(r, 8, x => { if (x.step < 2) { x.step++; toPick(x); } else toDebate(x); });
-}
-const nomeAlvo = (r, a) => { const x = [...r.tracks.A, ...r.tracks.B].find(q => q.id === a); return x ? x.card.t : ''; };
-function give(r, p, n, why) { p.score += n; p.gain.push({ n, why }); }
-function toDebate(r) { r.phase = 'debate'; r.votes = new Map(); setTimer(r, 90, toDecide, true); }
-function toDecide(r) { r.phase = 'decide'; r.votes = new Map(); setTimer(r, 30, toCrash, true); }
+function give(p, n, why) { p.score += n; p.gain.push({ n, why }); }
 function toCrash(r) {
-  const vs = [...r.votes.values()], m = tally(vs), a = m.A || 0, b = m.B || 0;
-  const hit = a === b ? rnd(['A', 'B']) : a > b ? 'A' : 'B', safe = other(hit);
-  r.crash = { hit, a, b, empate: a === b, modo: r.cfg.modo }; r.mortos += r.tracks[hit].length;
-  if (r.cfg.modo === 'voto') {
-    for (const [pid, v] of r.votes) { const p = r.players.get(pid); if (p && v === hit && a !== b) give(r, p, 1, 'Votou com a maioria'); }
-    for (const t of ['A', 'B']) for (const x of r.tracks[t]) {
-      const p = r.players.get(x.by); if (!p) continue;
-      if (x.card.tp === 'i' && t === safe) give(r, p, 1, 'Seu inocente se salvou');
-      if (x.card.tp === 'c' && t === hit) give(r, p, 1, 'Seu culpado foi atropelado');
-    }
-  } else {
-    for (const p of active(r)) if (p.side === safe) give(r, p, 2, 'Seu trilho se salvou');
-    const c = r.players.get(r.conductor); if (c) give(r, c, 1, 'Conduziu o bonde');
-  }
+  const v = r.votes.get(r.conductor), hit = v || rnd(['A', 'B']), n = { A: 0, B: 0 };
+  give(dono(r, other(hit)), 2, 'Seu trilho se salvou');
+  for (const [pid, t] of r.votes) if (pid !== r.conductor) { n[t]++; const p = r.players.get(pid); if (p && t === hit) give(p, 1, 'Acertou o palpite'); }
+  r.crash = { hit, travou: !v, donos: { ...r.donos }, palpites: n }; r.mortos += r.tracks[hit].length;
   r.phase = 'crash'; setTimer(r, 15, nextRound);
 }
-function final(r) { r.phase = 'final'; r.fn = null; r.paused = false; r.end = 0; clearTimeout(r.timer); }
-function lobby(r) { clearTimeout(r.timer); r.fn = null; r.end = 0; r.paused = false; r.phase = 'lobby'; r.round = 0; r.conductor = null; r.tracks = { A: [], B: [] }; for (const p of [...r.players.values()]) { p.drove = 0; if (!p.on) r.players.delete(p.id); } }
+function final(r) { r.phase = 'final'; r.donos = {}; r.conductor = null; r.fn = null; r.paused = false; r.end = 0; clearTimeout(r.timer); }
+function lobby(r) { clearTimeout(r.timer); r.fn = null; r.end = 0; r.paused = false; r.phase = 'lobby'; r.round = 0; r.conductor = null; r.donos = {}; r.tracks = { A: [], B: [] }; for (const p of [...r.players.values()]) if (!p.on) r.players.delete(p.id); }
 
 /* falta esta pessoa agir nesta fase? */
 function pending(r, p) {
-  if (r.phase === 'pick') return p.id !== r.conductor && !r.subs.some(s => s.pid === p.id);
-  if (r.phase === 'vote') { const v = r.votes.get(p.id) || {}; return Object.keys(ballot(r, p)).some(g => !v[g]); }
-  if (r.phase === 'decide') return !r.votes.has(p.id) && (r.cfg.modo === 'voto' || p.id === r.conductor);
+  const k = papel(r, p);
+  if (r.phase === 'monta') return k === 'disputa' && !p.montou;
+  if (r.phase === 'porem') return k === 'disputa' && !r.poremes[p.id];
+  if (r.phase === 'decide') return k !== 'disputa' && !r.votes.has(p.id);
   return false;
 }
 function check(r) {
-  if (!['pick', 'vote', 'decide'].includes(r.phase) || r.paused || r.closing || !r.fn) return;
-  const l = live(r); if (!l.length || l.some(p => pending(r, p))) return;
-  if (r.phase === 'decide' && !r.votes.size) return; // condutor caiu: espera o relógio
-  r.closing = true; clearTimeout(r.timer); const f = r.fn;
-  r.end = Date.now() + 900; r.timer = setTimeout(() => step(r, f), 900 / FAST);
+  if (!['monta', 'porem', 'decide'].includes(r.phase) || r.paused || r.closing || !r.fn) return;
+  const l = live(r); if (!l.length) return;
+  const f = r.fn, fecha = ms => { clearTimeout(r.timer); r.end = Date.now() + ms; r.timer = setTimeout(() => step(r, f), ms); };
+  if (r.phase === 'decide') {
+    if (!r.votes.has(r.conductor)) return; // só o condutor (ou o relógio) encerra
+    if (l.some(p => pending(r, p))) { if (r.end - Date.now() > 8000 / FAST) fecha(8000 / FAST); return; } // plateia ganha 8 s
+  } else if ([r.donos.A, r.donos.B].some(i => pending(r, r.players.get(i)))) return; // quem caiu pode voltar até o relógio zerar
+  r.closing = true; fecha(900 / FAST);
 }
 
-/* ---------- o que cada tela enxerga ---------- */
+/* ---------- o que cada tela enxerga: dono de trilho só aparece na batida ---------- */
 const cardView = k => ({ id: k.id, tp: k.tp, t: k.t, s: k.s });
 function view(r, p) {
-  const anon = r.cfg.modo === 'voto', fim = r.phase === 'final';
   const v = {
-    code: r.code, tv: r.tvs.size > 0, phase: r.phase, round: r.round, step: r.step, cfg: r.cfg, vip: vip(r), min: MIN, paused: !!r.paused,
-    left: r.fn ? (r.paused ? r.left : Math.max(0, r.end - Date.now())) : 0, total: r.total || 0, conductor: r.conductor, mortos: r.mortos,
-    players: [...r.players.values()].map(q => ({ id: q.id, name: q.name, av: q.av, on: q.on, wait: pending(r, q), side: anon || r.phase === 'lobby' ? null : q.side, score: fim ? q.score : null, elected: fim ? q.elected : null })),
-    tracks: {}, crash: r.phase === 'crash' ? r.crash : null, reveal: r.phase === 'reveal' ? r.reveal : null
+    code: r.code, tv: r.tvs.size > 0, phase: r.phase, round: r.round, rounds: r.rounds || 0, cfg: r.cfg, vip: vip(r), min: MIN, paused: !!r.paused,
+    left: r.fn ? (r.paused ? r.left : Math.max(0, r.end - Date.now())) : 0, conductor: r.conductor, mortos: r.mortos,
+    players: [...r.players.values()].map(q => ({ id: q.id, name: q.name, av: q.av, on: q.on, wait: pending(r, q), papel: papel(r, q), score: q.score })),
+    tracks: {}, crash: r.phase === 'crash' ? r.crash : null, reveal: r.phase === 'cola' ? r.reveal : null
   };
   for (const t of ['A', 'B']) v.tracks[t] = r.tracks[t].map(x => ({ id: x.id, card: cardView(x.card), mods: x.mods.map(cardView) }));
-  // No modo condutor cada time vê só as próprias cartas no celular; a TV mostra todas.
-  if (r.phase === 'vote') v.cands = r.subs.filter(s => !p || anon || p.side === s.g).map(s => ({ id: s.id, g: s.g, trilho: dest(r, s.g), card: cardView(s.card), alvo: s.alvo ? nomeAlvo(r, s.alvo) : null }));
   if (p) {
-    v.me = { id: p.id, name: p.name, av: p.av, score: p.score, side: p.side, wild: p.wild, swapped: p.swapped, gain: p.gain, wait: pending(r, p), cond: p.id === r.conductor };
-    if (r.phase === 'pick' && !v.me.cond) { v.me.hand = p.hand[TIPOS[r.step]].map(cardView); v.me.dest = dest(r, p.side); v.me.targets = r.step === 2 ? targets(r, p.side).map(x => x.id) : null; const s = r.subs.find(q => q.pid === p.id); v.me.played = s ? cardView(s.card) : null; }
-    if (r.phase === 'vote') { v.me.ballot = ballot(r, p); v.me.votes = r.votes.get(p.id) || {}; }
-    if (r.phase === 'decide') v.me.vote = r.votes.get(p.id) || null;
+    const k = papel(r, p);
+    v.me = { id: p.id, name: p.name, av: p.av, score: p.score, papel: k, side: lado(r, p), wild: p.wild, trocou: p.trocou, gain: p.gain, wait: pending(r, p), vote: r.votes.get(p.id) || null };
+    if (k === 'disputa' && r.phase === 'monta') { v.me.hand = { i: p.hand.i.map(cardView), c: p.hand.c.map(cardView) }; v.me.montou = p.montou; }
+    if (k === 'disputa' && r.phase === 'porem') { v.me.hand = { m: p.hand.m.map(cardView) }; v.me.porem = r.poremes[p.id] || null; }
   }
   return v;
 }
@@ -189,8 +163,7 @@ function push(r) {
 class Err extends Error {}
 function control(r, b) { // comandos do líder ou da TV
   if (b.op === 'cfg' && r.phase === 'lobby') {
-    if (['voto', 'condutor'].includes(b.modo)) r.cfg.modo = b.modo;
-    if ([3, 5, 8].includes(b.rodadas)) r.cfg.rodadas = b.rodadas;
+    if ([1, 2, 3].includes(b.voltas)) r.cfg.voltas = b.voltas;
     if (typeof b.pesado === 'boolean') r.cfg.pesado = b.pesado;
     if (RITMO[b.ritmo]) r.cfg.ritmo = b.ritmo;
   } else if (b.op === 'start' && r.phase === 'lobby') {
@@ -210,44 +183,43 @@ const api = {
     const av = Math.abs(parseInt(b.av, 10) || 0) % 100000;
     if ([...r.players.values()].some(p => p.on && p.name.toLowerCase() === name.toLowerCase())) throw new Err('Já tem alguém com esse nome.');
     if (live(r).length >= MAX) throw new Err('Sala cheia (' + MAX + ' pessoas).');
-    const p = { id: id(4), token: id(12), name, av, on: true, conns: new Set(), score: 0, hand: { i: [], c: [], m: [] }, wild: 2, gain: [], elected: 0, side: null };
-    if (r.phase !== 'lobby' && r.phase !== 'final') {
-      const n = g => active(r).filter(q => q.on && q.side === g).length; p.side = n('A') <= n('B') ? 'A' : 'B'; fill(r, p);
-      p.drove = Math.max(0, ...[...r.players.values()].map(q => q.drove || 0));
+    const p = { id: id(4), token: id(12), name, av, on: true, conns: new Set(), score: 0, hand: { i: [], c: [], m: [] }, wild: 2, gain: [], trocou: {}, montou: null };
+    if (r.phase !== 'lobby' && r.phase !== 'final') { // entra na plateia e ganha uma rodada como condutor
+      r.fila.push([p.id, ...shuffle(live(r).map(q => q.id)).slice(0, 2)]); r.rounds++;
     }
     r.players.set(p.id, p); push(r); return { token: p.token, code: r.code };
   },
   tv(b) { const r = getRoom(b); if (b.key !== r.key) throw new Err('Chave inválida.'); control(r, b); push(r); },
   lider(b) { const { r, p } = who(b); if (vip(r) !== p.id) throw new Err('Só o líder da sala pode.'); control(r, b); push(r); },
   trocar(b) {
-    const { r, p } = who(b); if (r.phase !== 'pick' || p.swapped || !pending(r, p)) return;
-    const t = TIPOS[r.step], old = p.hand[t]; p.hand[t] = []; p.swapped = true;
-    const nova = []; for (let i = 0; i < 3; i++) { const k = draw(r, t); if (k) nova.push(k); }
-    while (nova.length < 3 && old.length) nova.push(old.pop());
+    const { r, p } = who(b), t = b.tipo, ok = r.phase === 'monta' ? ['i', 'c'] : r.phase === 'porem' ? ['m'] : [];
+    if (!ok.includes(t) || p.trocou[t] || !p.hand[t].length || !pending(r, p)) return;
+    const old = p.hand[t].filter(k => !k.custom), nova = p.hand[t].filter(k => k.custom); p.trocou[t] = 1;
+    for (let i = 0; i < MAO[t]; i++) nova.push(draw(r, t) || old.pop());
     p.hand[t] = nova; r.trash[t].push(...old); push(r);
   },
-  jogar(b) {
-    const { r, p } = who(b); if (r.phase !== 'pick' || r.closing || !pending(r, p)) throw new Err('O tempo dessa escolha acabou.');
-    const t = TIPOS[r.step]; let card, alvo = null;
-    if (t === 'm') { alvo = String(b.alvo); if (!targets(r, p.side).some(x => x.id === alvo)) throw new Err('Escolha em quem colocar.'); }
-    if (b.texto != null) {
-      const s = clean(b.texto, 80); if (s.length < 3) throw new Err('Escreva a carta.'); if (p.wild < 1) throw new Err('Suas cartas em branco acabaram.');
-      p.wild--; card = { id: 'x' + id(3), tp: t, t: s, s: t === 'm' ? 'interroga' : 'obj:interroga', custom: 1 };
-    } else {
-      const i = p.hand[t].findIndex(k => k.id === b.card); if (i < 0) throw new Err('Carta não encontrada.');
-      card = p.hand[t].splice(i, 1)[0];
-    }
-    r.subs.push({ id: id(4), pid: p.id, g: p.side, card, alvo }); check(r); push(r);
+  escrever(b) { // carta em branco: entra na mão, junto das outras
+    const { r, p } = who(b), t = b.tipo, ok = r.phase === 'monta' ? ['i', 'c'] : r.phase === 'porem' ? ['m'] : [];
+    if (!ok.includes(t) || !pending(r, p)) throw new Err('O tempo dessa escolha acabou.');
+    const s = clean(b.texto, 80); if (s.length < 3) throw new Err('Escreva a carta.'); if (p.wild < 1) throw new Err('Suas cartas em branco acabaram.');
+    p.wild--; const card = { id: 'x' + id(3), tp: t, t: s, s: t === 'm' ? 'interroga' : 'obj:interroga', custom: 1 };
+    p.hand[t].unshift(card); push(r); return { id: card.id };
   },
-  votar(b) {
-    const { r, p } = who(b); if (r.phase !== 'vote' || r.closing) throw new Err('A votação acabou.');
-    const bl = ballot(r, p); if (!bl[b.g] || !bl[b.g].includes(b.id)) throw new Err('Voto inválido.');
-    const v = r.votes.get(p.id) || {}; v[b.g] = b.id; r.votes.set(p.id, v); check(r); push(r);
+  montar(b) {
+    const { r, p } = who(b); if (r.phase !== 'monta' || r.closing || !pending(r, p)) throw new Err('O tempo de montar acabou.');
+    const i = Array.isArray(b.i) ? [...new Set(b.i)] : [], tem = (t, k) => p.hand[t].some(q => q.id === k);
+    if (i.length !== 2 || !i.every(k => tem('i', k)) || !tem('c', b.c)) throw new Err('Escolha 2 inocentes e 1 culpado.');
+    p.montou = { i, c: b.c }; check(r); push(r);
+  },
+  colar(b) {
+    const { r, p } = who(b); if (r.phase !== 'porem' || r.closing || !pending(r, p)) throw new Err('O tempo do porém acabou.');
+    if (!p.hand.m.some(q => q.id === b.k) || !todos(r).some(x => x.id === b.alvo)) throw new Err('Escolha a carta e em quem ela cola.');
+    r.poremes[p.id] = { k: b.k, alvo: b.alvo }; check(r); push(r);
   },
   decidir(b) {
-    const { r, p } = who(b); if (r.phase !== 'decide' || r.closing || !['A', 'B'].includes(b.t)) throw new Err('A votação acabou.');
-    if (r.cfg.modo === 'condutor' && p.id !== r.conductor) throw new Err('Só quem conduz decide.');
-    r.votes.set(p.id, b.t); check(r); push(r);
+    const { r, p } = who(b); if (r.phase !== 'decide' || r.closing || !['A', 'B'].includes(b.t)) throw new Err('A decisão já foi tomada.');
+    if (papel(r, p) === 'disputa') throw new Err('Quem montou trilho não vota.');
+    if (r.votes.has(p.id)) return; r.votes.set(p.id, b.t); check(r); push(r);
   },
   sair(b) { const { r, p } = who(b); p.on = false; p.conns.forEach(s => s.end()); p.conns.clear(); p.token = id(12); if (r.phase === 'lobby') r.players.delete(p.id); check(r); push(r); }
 };

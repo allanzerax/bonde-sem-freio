@@ -41,7 +41,9 @@ html,body{height:100%;overflow:hidden;background:#241a33;font:700 26px/1.25 Nuni
 .p{width:142px;text-align:center;font-size:20px;line-height:1;position:relative}
 .p svg{width:80px;height:80px;display:block;margin:0 auto}
 .p span{display:inline-block;background:var(--creme);border:3px solid var(--ink);border-radius:20px;padding:4px 10px 5px;max-width:138px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-6px;position:relative}
-.p.off{opacity:.45}.p.A span{background:var(--A);color:#fff}.p.B span{background:var(--B);color:#fff}.p.cond span{background:var(--sol)}
+.p.off{opacity:.45}.p.condutor span{background:var(--sol)}.p.disputa span{background:var(--coral)}.p.plateia{opacity:.8}
+.p em{position:absolute;left:14px;top:2px;min-width:32px;height:32px;border:3px solid var(--ink);border-radius:16px;background:#fff;font:400 19px/27px 'Lilita One'}
+.misterio .boneco{opacity:.8}
 .p.ok:after{content:'';position:absolute;right:18px;top:4px;width:34px;height:34px;border-radius:50%;border:4px solid var(--ink);background:#7fe08a}
 .p.ok:before{content:'';position:absolute;right:30px;top:10px;width:7px;height:14px;border:solid var(--ink);border-width:0 5px 5px 0;transform:rotate(40deg);z-index:1}
 #over{z-index:7;pointer-events:none}#over>*{pointer-events:auto}
@@ -124,29 +126,31 @@ var x=new XMLHttpRequest();x.open('GET','/info');x.onload=function(){bases=JSON.
 function qr(){var q=window.qrcode(0,'M');q.addData(bases[bi]+'/'+S.code);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
 var tipos=['INOCENTE','CULPADO','PORÉM'];
 function fig(k,opt){return k.tp==='m'?A.icon(k.s):A.person(k.s,opt)}
-function gente(){return S.players.map(function(p){var age=S.phase==='pick'||S.phase==='vote'||S.phase==='decide';var c=p.id===S.conductor?' cond':p.side?' '+p.side:'';
- return'<div class="p'+(p.on?'':' off')+c+(age&&!p.wait&&p.on&&!(p.id===S.conductor&&S.phase!=='decide')&&!(S.phase==='decide'&&S.conductor&&p.id!==S.conductor)?' ok':'')+'">'+A.avatar(p.av)+'<span>'+esc(p.name)+'</span></div>'}).join('')}
-function nomeC(){var c=S.players.filter(function(p){return p.id===S.conductor})[0];return c?c.name:''}
-function titulo(){var cond=S.cfg.modo==='condutor';switch(S.phase){
- case'intro':return cond?esc(nomeC())+' conduz o bonde nesta rodada':'Alguém já está amarrado nos trilhos';
- case'pick':return S.step===0?'Escolha em segredo um INOCENTE'+(cond?' para o seu trilho':''):S.step===1?'Escolha em segredo um CULPADO'+(cond?' para o trilho rival':''):'Escolha um PORÉM e em quem ele cola';
- case'vote':return'Vote na melhor carta de cada trilho';
- case'reveal':return'As cartas eleitas foram…';
- case'debate':return cond?'Convençam '+esc(nomeC())+' a atropelar o outro trilho!':'Debate! Quem merece ser atropelado?';
- case'decide':return cond?esc(nomeC())+' está com a mão na alavanca':'Voto secreto: qual trilho o bonde ATROPELA?';
+var AGE=/monta|porem|decide/,pts={}; /* o placar só muda depois da batida, para não dar spoiler */
+function gente(){if(S.phase!=='crash'||corrida==='fim'+S.round)S.players.forEach(function(p){pts[p.id]=p.score});return S.players.map(function(p){var ok=AGE.test(S.phase)&&!p.wait&&p.on&&(S.phase==='decide'?p.papel!=='disputa':p.papel==='disputa');
+ return'<div class="p'+(p.on?'':' off')+(p.papel?' '+p.papel:'')+(ok?' ok':'')+'">'+A.avatar(p.av)+'<span>'+esc(p.name)+'</span>'+(p.papel?'<em>'+(pts[p.id]||0)+'</em>':'')+'</div>'}).join('')}
+function nomeDe(id){var c=S.players.filter(function(p){return p.id===id})[0];return c?c.name:''}
+function nomeC(){return nomeDe(S.conductor)}
+function dupla(j){return S.players.filter(function(p){return p.papel==='disputa'}).map(function(p){return esc(p.name)}).join(j)}
+function titulo(){switch(S.phase){
+ case'intro':return esc(nomeC())+' conduz o bonde';
+ case'monta':return dupla(' e ')+' montam os trilhos em segredo';
+ case'mostra':return'Os trilhos estão prontos. De quem é cada um?';
+ case'porem':return'Agora cada um cola um PORÉM em alguém';
+ case'cola':return'Tem um porém…';
+ case'decide':return esc(nomeC())+', qual trilho você ATROPELA?';
  case'crash':return'Lá vai o bonde…'}return''}
 
 var VX=[600,1030,1460],VY={A:640,B:1002},corrida='';
 function board(){var h='<div class="sinal lA" style="top:428px">trilho<b>A</b></div><div class="sinal lB" style="top:800px">trilho<b>B</b></div>';
+ if(S.phase==='intro'||S.phase==='monta')['A','B'].forEach(function(t){VX.forEach(function(x){h+='<div class="vaga misterio" style="left:'+x+'px;top:'+(VY[t]-300)+'px"><div class="boneco">'+A.person('obj:interroga')+'</div></div>'})});
  ['A','B'].forEach(function(t){S.tracks[t].forEach(function(x,i){
-  h+='<div class="vaga" id="v'+x.id+'" data-t="'+t+'" data-x="'+VX[i]+'" style="left:'+VX[i]+'px;top:'+(VY[t]-300)+'px"><div class="alma">'+A.ghost()+'</div><div class="boneco">'+A.person(x.card.s,{rope:1})+'</div><div class="pou">'+A.pow()+'</div><div class="info'+(x.mods.length>1?' dois':'')+'"><div class="nome"><i class="t'+x.card.tp+'"></i><span>'+esc(x.card.t)+'</span></div>'+x.mods.map(function(m){return'<div class="porem">porém… '+esc(m.t)+'</div>'}).join('')+'</div></div>'})});
+  h+='<div class="vaga" id="v'+x.id+'" style="left:'+VX[i]+'px;top:'+(VY[t]-300)+'px"><div class="alma">'+A.ghost()+'</div><div class="boneco" style="animation-delay:'+(S.phase==='mostra'?i*.9+(t==='B'?.45:0):0)+'s">'+A.person(x.card.s,{rope:1})+'</div><div class="pou">'+A.pow()+'</div><div class="info'+(x.mods.length>1?' dois':'')+'"><div class="nome"><i class="t'+x.card.tp+'"></i><span>'+esc(x.card.t)+'</span></div>'+x.mods.map(function(m){return'<div class="porem">porém… '+esc(m.t)+'</div>'}).join('')+'</div></div>'})});
  if(put('board',h))S.tracks.A.concat(S.tracks.B).forEach(function(x){if(!visto[x.id]){visto[x.id]=1;var e=$('v'+x.id);e.className+=' novo'}})}
 function over(){var h='';
- if(S.phase==='intro')h='<div class="faixa"><h2>Rodada '+S.round+'</h2><p>'+(S.round===S.cfg.rodadas?'É a última. Capricha na maldade.':'O freio quebrou de novo')+'</p></div>';
- if(S.phase==='vote'){h='<div class="veu"></div>';['A','B'].forEach(function(t,i){var l=S.cands.filter(function(c){return c.trilho===t}),n=l.length,cols=n>3?2:1,rows=Math.max(cols===2?Math.ceil(n/2):n,cols===2?2:3);
-  h+='<div class="col" style="left:'+(i?980:30)+'px"><h2 class="l'+t+'">Trilho '+t+(n===1?': carta única, já entrou':'')+'</h2><div class="grade'+(cols>1?' peq':'')+'" style="grid-template-columns:repeat('+cols+',minmax(0,1fr));grid-template-rows:repeat('+rows+',minmax(0,1fr))">'+l.map(function(c,j){return'<div class="carta op" style="animation-delay:'+j*.12+'s"><div class="fig t'+c.card.tp+'">'+fig(c.card)+'</div><div>'+esc(c.card.t)+(c.alvo?'<small>em: '+esc(c.alvo)+'</small>':'')+'</div></div>'}).join('')+'</div></div>'})}
- if(S.phase==='reveal'){h='<div class="veu"></div>';['A','B'].forEach(function(g,i){var r=S.reveal[g];h+='<div class="carta mega" style="left:'+(r.trilho==='A'?290:1070)+'px;animation-delay:'+i*.5+'s"><div class="fig t'+r.card.tp+'">'+fig(r.card)+'</div><h2>'+esc(r.card.t)+'</h2><p>'+(r.alvo?'cola em: '+esc(r.alvo):'vai para o trilho '+r.trilho)+'<br>'+(r.total?r.votos+(r.votos===1?' voto':' votos')+(r.empate?', no sorteio':''):r.empate?'escolhida no sorteio':'carta única')+'</p></div>'})}
- if(S.phase==='crash'&&corrida==='fim'+S.round){var c=S.crash,o=c.hit==='A'?'B':'A';h='<div class="vered"><div><h2>Trilho '+c.hit+' já era. Trilho '+o+' se salvou!</h2><p>'+(c.modo==='voto'?(c.empate?'Empate em '+c.a+' a '+c.b+'. O freio escolheu sozinho.':Math.max(c.a,c.b)+' a '+Math.min(c.a,c.b)+' no voto secreto'):c.empate?esc(nomeC())+' travou, e o bonde escolheu sozinho.':esc(nomeC())+' puxou a alavanca e vai ter que conviver com isso.')+'</p></div></div>'}
+ if(S.phase==='intro')h='<div class="faixa"><h2>'+dupla(' × ')+'</h2><p>Rodada '+S.round+' de '+S.rounds+'. '+esc(nomeC())+' está com a mão na alavanca.</p></div>';
+ if(S.phase==='cola'){h='<div class="veu"></div>';S.reveal.forEach(function(r,i){h+='<div class="carta mega" style="left:'+(i?1070:290)+'px;animation-delay:'+i*.7+'s"><div class="fig tm">'+fig(r.card)+'</div><h2>'+esc(r.card.t)+'</h2><p>Trilho '+r.trilho+': '+esc(r.alvo)+'</p></div>'})}
+ if(S.phase==='crash'&&corrida==='fim'+S.round){var c=S.crash,o=c.hit==='A'?'B':'A',n=c.palpites.A+c.palpites.B;h='<div class="vered"><div><h2>'+esc(nomeDe(c.donos[o]))+' se salvou! +2</h2><p>O trilho '+c.hit+' era de '+esc(nomeDe(c.donos[c.hit]))+'. '+(c.travou?esc(nomeC())+' travou, e o bonde escolheu sozinho.':n?c.palpites[c.hit]+' de '+n+' na plateia '+(c.palpites[c.hit]===1?'acertou':'acertaram')+' o palpite.':'')+'</p></div></div>'}
  put('over',h)}
 
 /* ---- a corrida ---- */
@@ -154,36 +158,37 @@ function pos(x,y){$('bonde').style.transform='translate('+x+'px,'+(y-282)+'px)'}
 function corre(){var hit=S.crash.hit,rod=S.round,alvoY=hit==='A'?578:940,t0=0,bat={};corrida='indo'+rod;$('bonde').className='anda';som.sino();setTimeout(som.corre,500);
  function q(ts){if(corrida!=='indo'+rod)return;if(!t0)t0=ts;var t=(ts-t0)/1000-.6,x=10;if(t>0)x=10+90*t+230*t*t;var f=x+235,k=Math.max(0,Math.min(1,(f-250)/350));k=k*k*(3-2*k);pos(x,742+(alvoY-742)*k);
   S.tracks[hit].forEach(function(p,i){if(!bat[i]&&x+440>VX[i]+60){bat[i]=1;var e=$('v'+p.id);if(e)e.className='vaga voa';som.bate()}});
-  if(x<2100)requestAnimationFrame(q);else{corrida='fim'+rod;S.tracks[hit==='A'?'B':'A'].forEach(function(p){var e=$('v'+p.id);if(e)e.className='vaga pula'});som.carta();over()}}
+  if(x<2100)requestAnimationFrame(q);else{corrida='fim'+rod;S.tracks[hit==='A'?'B':'A'].forEach(function(p){var e=$('v'+p.id);if(e)e.className='vaga pula'});som.carta();put('gente',gente());over()}}
  requestAnimationFrame(q)}
 
 function op(l,k,v){return'<button data-k="'+k+'" data-v="'+v+'" class="'+(String(S.cfg[k])===String(v)?'on':'')+'">'+l+'</button>'}
-function lobby(){var n=S.players.length,f=S.min-n,voto=S.cfg.modo==='voto';
+function lobby(){var n=S.players.length,f=S.min-n,k=Math.max(3,n)*S.cfg.voltas;
  return'<h1>Bonde<br>Sem Freio</h1><div class="bt para">'+A.trolley()+'</div><div class="sala"><h3>'+(n?n+(n===1?' pessoa a bordo':' pessoas a bordo'):'Ninguém a bordo ainda')+'</h3>'+gente()+'</div>'+
  '<div class="bilhete"><h2>Aponte a câmera e suba</h2><div class="q">'+qr()+'</div><div class="cod">'+S.code+'</div><p>ou abra '+esc(bases[bi].replace('http://','').replace('https://',''))+'/'+S.code+'</p>'+(bases.length>1?'<button id="troca" style="font-size:18px;padding:4px 14px">QR não abre? Tentar outro endereço</button>':'')+'</div>'+
- '<div class="cfg"><div><h3>Quem decide</h3><div class="bts">'+op('Voto secreto','modo','voto')+op('Condutor','modo','condutor')+'</div><p>'+(voto?'Todos votam em segredo em quem o bonde atropela. Melhor de 4 a 12.':'Dois times disputam. Uma pessoa por rodada decide. Melhor de 5 a 12.')+'</p></div>'+
- '<div><h3>Rodadas</h3><div class="bts">'+op('3','rodadas',3)+op('5','rodadas',5)+op('8','rodadas',8)+'</div><p>Cerca de '+Math.round(S.cfg.rodadas*({calmo:9,normal:6.5,rapido:4.5})[S.cfg.ritmo])+' min no máximo</p></div>'+
+ '<div class="cfg"><div><h3>Como joga</h3><p style="font-size:22px;margin:0">Dois montam trilhos em segredo. Quem conduz escolhe qual atropelar, sem saber de quem é. Os papéis giram a cada rodada'+(n>3?', e quem está de fora dá palpite':'')+'.</p></div>'+
+ '<div><h3>Cada um conduz</h3><div class="bts">'+op('1x','voltas',1)+op('2x','voltas',2)+op('3x','voltas',3)+'</div><p>'+k+' rodadas, até '+Math.round(k*({calmo:7,normal:4.6,rapido:3.3})[S.cfg.ritmo])+' min</p></div>'+
  '<div><h3>Ritmo</h3><div class="bts">'+op('Calmo','ritmo','calmo')+op('Normal','ritmo','normal')+op('Rápido','ritmo','rapido')+'</div></div>'+
  '<div><h3>Cartas</h3><div class="bts">'+op('Família','pesado',false)+op('Sem filtro','pesado',true)+'</div><p>'+(S.cfg.pesado?'Inclui cartas para adultos':'Pode jogar com a avó')+'</p></div>'+
  '<button class="vai" id="vai" '+(f>0?'disabled':'')+'>'+(f>0?'Falta'+(f>1?'m ':' ')+f+(f>1?' pessoas':' pessoa'):'Começar')+'</button></div>'}
 function final(){var l=S.players.slice().sort(function(a,b){return b.score-a.score}),o=[[1,190,300],[0,570,430],[2,950,220]];
- return'<h1>'+S.mortos+' atropelados em '+S.cfg.rodadas+' rodadas</h1>'+o.map(function(q){var p=l[q[0]];return p?'<div class="podio" style="left:'+q[1]+'px;height:'+q[2]+'px">'+A.avatar(p.av)+'<h2>'+esc(p.name)+'</h2><b>'+p.score+'</b> pontos</div>':''}).join('')+'<div class="resto">'+l.slice(3).map(function(p,i){return'<div><span>'+(i+4)+'. '+esc(p.name)+'</span><span>'+p.score+'</span></div>'}).join('')+'</div><button class="bot" id="denovo">Jogar de novo</button>'}
+ function lugar(p){return 1+l.filter(function(q){return q.score>p.score}).length}
+ return'<h1>'+S.mortos+' atropelados em '+S.rounds+' rodadas</h1>'+o.map(function(q){var p=l[q[0]];if(!p)return'';var g=lugar(p);return'<div class="podio" style="left:'+q[1]+'px;height:'+[430,300,220][g-1]+'px">'+A.avatar(p.av)+'<h2>'+esc(p.name)+'</h2><b>'+p.score+'</b> '+(p.score===1?'ponto':'pontos')+'<br>'+g+'º lugar</div>'}).join('')+'<div class="resto">'+l.slice(3).map(function(p){return'<div><span>'+lugar(p)+'. '+esc(p.name)+'</span><span>'+p.score+'</span></div>'}).join('')+'</div><button class="bot" id="denovo">Jogar de novo</button>'}
 
 var fase='',nj=0;
 function draw(){var L=S.phase==='lobby',F=S.phase==='final';$('lobby').hidden=!L;$('fim').hidden=!F;$('ctl').hidden=L||F;$('pausa').hidden=!S.paused;
  ['hud','tempo','entra','mini','gente','over','board','bonde'].forEach(function(i){$(i).hidden=L||F});
- var ch=S.phase+S.round+S.step;if(ch!==fase){if(S.phase==='final')som.fim();else if(S.phase==='reveal')som.carta();else if(!L)som.sino();}
+ var ch=S.phase+S.round;if(ch!==fase){if(S.phase==='final')som.fim();else if(S.phase==='cola'||S.phase==='mostra')som.carta();else if(!L)som.sino();}
  if(L){if(S.players.length>nj)som.entra();nj=S.players.length;var foco=document.activeElement&&document.activeElement.getAttribute('data-v');put('lobby',lobby());if(foco){var b=document.querySelector('[data-v="'+foco+'"]');if(b)b.focus()}}
  else if(F)put('fim',final());
- else{put('hud','<div class="rod lil">Rodada<br>'+S.round+' de '+S.cfg.rodadas+'</div><h1>'+titulo()+'</h1>');put('entra','Entrar com o código<b>'+S.code+'</b>');put('mini',qr());put('gente',gente());board();
+ else{put('hud','<div class="rod lil">Rodada<br>'+S.round+' de '+S.rounds+'</div><h1>'+titulo()+'</h1>');put('entra','Entrar com o código<b>'+S.code+'</b>');put('mini',qr());put('gente',gente());board();
   if(S.phase==='crash'){if(corrida.slice(-String(S.round).length)!==String(S.round)||!corrida)corre()}else{corrida='';$('bonde').className='para';pos(10,742)}
   over()}
  fase=ch;relogio()}
-var ult=0;function relogio(){if(!S)return;var s=Math.ceil((S.paused?S.left:fimEm-Date.now())/1000),e=$('tempo');if(s<0)s=0;var m=s>=60?Math.floor(s/60)+':'+('0'+s%60).slice(-2):s;if(e.textContent!==String(m))e.textContent=m;var u=s<=5&&(S.phase==='pick'||S.phase==='vote'||S.phase==='debate'||S.phase==='decide');e.className=u?'fim':'';e.style.visibility=/pick|vote|debate|decide/.test(S.phase)?'':'hidden';if(u&&s!==ult&&s>0&&!S.paused)som.tique();ult=s}
+var ult=0;function relogio(){if(!S)return;var s=Math.ceil((S.paused?S.left:fimEm-Date.now())/1000),e=$('tempo');if(s<0)s=0;var m=s>=60?Math.floor(s/60)+':'+('0'+s%60).slice(-2):s;if(e.textContent!==String(m))e.textContent=m;var u=s<=5&&(AGE.test(S.phase));e.className=u?'fim':'';e.style.visibility=AGE.test(S.phase)?'':'hidden';if(u&&s!==ult&&s>0&&!S.paused)som.tique();ult=s}
 setInterval(relogio,200);
 document.addEventListener('click',function(ev){var b=ev.target.closest?ev.target.closest('button'):null;if(!b||!S)return;
  var k=b.getAttribute('data-k'),v=b.getAttribute('data-v'),o=b.getAttribute('data-op');
- if(k){var c={op:'cfg'};c[k]=k==='rodadas'?+v:k==='pesado'?v==='true':v;cmd(c)}
+ if(k){var c={op:'cfg'};c[k]=k==='voltas'?+v:k==='pesado'?v==='true':v;cmd(c)}
  else if(b.id==='vai')cmd({op:'start'});else if(b.id==='denovo')cmd({op:'lobby'});else if(b.id==='troca'){bi=(bi+1)%bases.length;draw()}
  else if(o==='som'){mudo=!mudo;b.textContent=mudo?'Sem som':'Som'}
  else if(o==='lobby'){if(b.textContent==='Encerrar'){b.textContent='Encerrar mesmo?';setTimeout(function(){b.textContent='Encerrar'},3000)}else cmd({op:'lobby'})}
