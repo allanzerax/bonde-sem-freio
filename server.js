@@ -252,10 +252,10 @@ function bases(req) {
   if (/^(localhost|127\.|\[::1\])/.test(host)) { const l = lanIPs().map(i => 'http://' + i + ':' + PORT); return l.length ? l : ['http://' + host]; }
   return [proto + '://' + host];
 }
-const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2' };
+const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', png: 'image/png' };
 const FILES = new Set(fs.readdirSync(PUB));
 function file(res, name) {
-  fs.readFile(path.join(PUB, name), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': MIME[name.split('.').pop()] || 'application/octet-stream', 'Cache-Control': name.endsWith('woff2') ? 'max-age=604800' : 'no-cache', 'X-Content-Type-Options': 'nosniff' }); res.end(d); });
+  fs.readFile(path.join(PUB, name), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': MIME[name.split('.').pop()] || 'application/octet-stream', 'Cache-Control': /(woff2|png)$/.test(name) ? 'max-age=604800' : 'no-cache', 'X-Content-Type-Options': 'nosniff' }); res.end(d); });
 }
 function events(req, res, u) {
   const r = rooms.get(String(u.searchParams.get('c') || '').toUpperCase()), t = u.searchParams.get('t'), k = u.searchParams.get('k');

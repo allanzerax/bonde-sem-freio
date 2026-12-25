@@ -11,3 +11,31 @@ h1,h2,h3,.lil{font-family:'Lilita One','Arial Black',sans-serif;font-weight:400;
 .carta{background:#fff;border:5px solid var(--ink);color:var(--ink);overflow:hidden}
 .ti{background:#8fdcf5}.tc{background:#ff8177}.tm{background:#ffdc5e}
 .lA{background:var(--A);color:#fff}.lB{background:var(--B);color:#fff}
+
+/* ---- mapa em perspectiva (TV e celular) ---- */
+.mundo,.fundo,.luz,.bonecos,.sombra{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.mundo{transform-origin:0 0;will-change:transform}.fundo svg,.luz svg{width:1920px;height:1080px;display:block}
+.luz{opacity:0;transition:opacity .12s}
+.trem{position:absolute;left:0;top:0;width:420px;transform-origin:50% 384px;will-change:transform}.bondinho{display:block;width:100%}
+.bonecos{height:0}.vaga{position:absolute;width:176px;height:246px;transform-origin:50% 236px}
+.boneco,.boneco svg{width:176px;height:246px;display:block;overflow:visible}
+.novo .boneco{animation:cai .7s cubic-bezier(.3,1.6,.6,1) both}@keyframes cai{from{transform:translateY(-900px) rotate(-30deg)}}
+.pula .boneco{animation:pula .5s ease-in-out infinite alternate}@keyframes pula{to{transform:translateY(-34px)}}
+.voa{z-index:2000!important}.voa .boneco{animation:voa 1.2s cubic-bezier(.2,.5,.6,1) forwards}
+@keyframes voa{35%{transform:translate(60px,-420px) rotate(300deg) scale(1.5)}100%{transform:translate(260px,-1500px) rotate(900deg) scale(3.4)}}
+.pou,.alma{position:absolute;opacity:0}.pou{left:-50px;top:0;width:280px}.alma{left:28px;bottom:20px;width:120px}
+.voa .pou{animation:pou .7s ease-out}@keyframes pou{0%{opacity:1;transform:scale(.2)}30%{opacity:1;transform:scale(1.15)}80%{opacity:1;transform:scale(1)}}
+.foi .boneco{display:none}.foi .alma{animation:alma 5s ease-out forwards}@keyframes alma{0%{opacity:0}15%{opacity:1}100%{opacity:.95;transform:translateY(-70px)}}
+.misterio .boneco{transform:rotate(-3deg)}
+.anda .bondinho{animation:sacode .2s ease-in-out infinite;transform-origin:50% 100%}.tenso .bondinho{animation:sacode .12s linear infinite;transform-origin:50% 100%}
+@keyframes sacode{0%,100%{transform:rotate(-1.6deg)}50%{transform:translateY(-8px) rotate(1.6deg)}}
+.alav{position:absolute;left:720px;top:770px;width:480px;height:230px;z-index:1}
+.sinal{position:absolute;top:44px;width:118px;border:5px solid var(--ink);border-radius:10px;text-align:center;font:400 22px/1.2 'Lilita One';padding:6px 0 8px;transition:transform .12s}
+.sinal b{display:block;font-size:60px;line-height:.9;font-weight:400}.sinal.lA{left:0}.sinal.lB{right:0}
+.sinal.aceso{transform:scale(1.28) rotate(-3deg);box-shadow:0 0 0 9px var(--sol)}
+.haste{position:absolute;left:231px;top:20px;width:18px;height:180px;background:#b9b6c6;border:5px solid var(--ink);border-radius:9px;transform-origin:50% 100%;transition:transform .16s cubic-bezier(.3,1.8,.6,1)}
+.haste i{position:absolute;left:-17px;top:-28px;width:42px;height:42px;background:var(--verm);border:5px solid var(--ink);border-radius:50%}
+.base{position:absolute;left:175px;top:182px;width:130px;height:40px;background:#5d5872;border:6px solid var(--ink);border-radius:26px 26px 8px 8px}
+.sombra{opacity:0;background:radial-gradient(ellipse at 50% 52%,rgba(0,0,0,0) 26%,rgba(0,0,0,.72) 78%);pointer-events:none}
+.estouro{position:absolute;left:460px;top:40px;width:1000px;opacity:0;pointer-events:none}.estouro svg{display:block;width:1000px;height:1000px}
+.estouro.ja{animation:estouro .8s ease-out both}@keyframes estouro{0%{opacity:1;transform:scale(.3) rotate(-15deg)}30%{opacity:1;transform:scale(2.3) rotate(4deg)}60%{opacity:1;transform:scale(2.2)}100%{opacity:0;transform:scale(2.6)}}
