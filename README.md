@@ -36,6 +36,6 @@ O botão cria o jogo na sua conta do Render e gera um link `https://….onrender
 
 ## Mudar as cartas
 
-Edite `cartas.js`: cada linha é uma carta. Reinicie o servidor depois.
+Edite `cartas.js`: cada linha é uma carta. Há três níveis: Família, Sem filtro e Absurdo (+18), que mistura cartas leves e pesadas meio a meio. Reinicie o servidor depois.
 
 Feito com as fontes Lilita One e Nunito (licença OFL) e qrcode-generator, de Kazuhiko Arase (MIT).

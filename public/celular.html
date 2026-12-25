@@ -92,7 +92,7 @@ function b(l,k,v){return'<button data-k="'+k+'" data-v="'+v+'" class="'+(String(
 function tela(){var m=S.me,vip=S.vip===m.id,h='',k=m.papel,n=S.players.length;
  switch(S.phase){
  case'lobby':h='<div class="quadro av">'+A.avatar(m.av)+'<h2>Você está a bordo!</h2><p>'+(vip?'Você é líder da sala. Comece quando todos entrarem.':'O jogo já vai começar.')+'</p></div>';if(!S.tv)h+=convite();
-  if(vip)h+='<h2>Cada pessoa conduz</h2><div class="ctl">'+b('1 vez','voltas',1)+b('2 vezes','voltas',2)+b('3 vezes','voltas',3)+'</div><h2>Ritmo</h2><div class="ctl">'+b('Calmo','ritmo','calmo')+b('Normal','ritmo','normal')+b('Rápido','ritmo','rapido')+'</div><h2>Cartas</h2><div class="ctl">'+b('Família','pesado',false)+b('Sem filtro (adulto)','pesado',true)+'</div><div class="fixo"><button class="bt" id="vai" '+(n<S.min?'disabled':'')+'>'+(n<S.min?'Falta'+(S.min-n>1?'m ':' ')+(S.min-n)+(S.min-n>1?' pessoas':' pessoa'):'Começar com '+n+' pessoas')+'</button></div>';
+  if(vip)h+='<h2>Cada pessoa conduz</h2><div class="ctl">'+b('1 vez','voltas',1)+b('2 vezes','voltas',2)+b('3 vezes','voltas',3)+'</div><h2>Ritmo</h2><div class="ctl">'+b('Calmo','ritmo','calmo')+b('Normal','ritmo','normal')+b('Rápido','ritmo','rapido')+'</div><h2>Cartas</h2><div class="ctl">'+b('Família','nivel','familia')+b('Sem filtro','nivel','semfiltro')+b('Absurdo (+18)','nivel','absurdo')+'</div><div class="fixo"><button class="bt" id="vai" '+(n<S.min?'disabled':'')+'>'+(n<S.min?'Falta'+(S.min-n>1?'m ':' ')+(S.min-n)+(S.min-n>1?' pessoas':' pessoa'):'Começar com '+n+' pessoas')+'</button></div>';
   return h+REG;
  case'intro':h=k==='condutor'?espera('Você conduz o bonde!',dupla()+' vão montar os trilhos. Você escolhe qual atropelar, sem saber de quem é.'):k==='disputa'?espera('Você compete!','Seu trilho é o '+tag(m.side)+'. Não conte para ninguém.'):espera('Você está na plateia',dupla()+' competem, e '+nomeDe(S.conductor)+' conduz. Prepare seu palpite.');break;
  case'monta':
@@ -132,7 +132,7 @@ document.addEventListener('click',function(e){var x=e.target.closest('button');i
  else if(i==='montar'){x.disabled=true;html='';return post('montar',{i:L.i,c:L.c})}
  else if(i==='colar'){x.disabled=true;html='';return post('colar',{k:L.m,alvo:L.alvo})}
  else if(i==='dec'){x.disabled=true;html='';return post('decidir',{t:L.voto})}
- else if(d.k){o={op:'cfg'};o[d.k]=d.k==='voltas'?+d.v:d.k==='pesado'?d.v==='true':d.v;return post('lider',o)}
+ else if(d.k){o={op:'cfg'};o[d.k]=d.k==='voltas'?+d.v:d.v;return post('lider',o)}
  else if(i==='vai')return post('lider',{op:'start'});else if(i==='denovo')return post('lider',{op:'lobby'});
  else if(d.op){if(d.op==='lobby'&&x.textContent!=='Encerrar mesmo?'){x.textContent='Encerrar mesmo?';html='';return}return post('lider',{op:d.op,phase:S.phase})}
  else return;draw()});

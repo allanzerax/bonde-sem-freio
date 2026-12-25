@@ -8,6 +8,7 @@ const FAST = +process.env.VELOCIDADE || 1; // só para testes: divide todos os t
 const PUB = path.join(__dirname, 'public');
 const rooms = new Map();
 const TIPOS = ['i', 'c', 'm'];
+const NIVEIS = ['familia', 'semfiltro', 'absurdo'];
 const MAX = 12, MIN = 3;
 
 const id = n => crypto.randomBytes(n || 6).toString('hex');
@@ -19,17 +20,25 @@ const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u200b
 /* ---------- salas e cartas ---------- */
 function newRoom() {
   let code; do { code = Array.from({ length: 4 }, () => rnd([...'ABCDEFGHJKLMNPQRSTUVWXYZ'])).join(''); } while (rooms.has(code));
-  const r = { code, key: id(12), cfg: { voltas: 2, pesado: false, ritmo: 'normal' }, players: new Map(), tvs: new Set(), phase: 'lobby', round: 0, rounds: 0, donos: {}, poremes: {}, tracks: { A: [], B: [] }, votes: new Map(), touched: Date.now(), mortos: 0, conductor: null };
+  const r = { code, key: id(12), cfg: { voltas: 2, nivel: 'familia', ritmo: 'normal' }, players: new Map(), tvs: new Set(), phase: 'lobby', round: 0, rounds: 0, donos: {}, poremes: {}, tracks: { A: [], B: [] }, votes: new Map(), touched: Date.now(), mortos: 0, conductor: null };
   rooms.set(code, r); return r;
 }
+/* No absurdo, alterna carta leve e carta pesada: toda mão sai meio a meio. */
+function mistura(r, l) {
+  shuffle(l); if (r.cfg.nivel !== 'absurdo') return l;
+  const p = l.filter(k => k.nv === 2), v = l.filter(k => k.nv !== 2), out = [];
+  while (p.length || v.length) { if (v.length) out.push(v.pop()); if (p.length) out.push(p.pop()); }
+  return out.reverse(); // draw() tira do fim: as alternadas saem primeiro
+}
 function buildDecks(r) {
+  const nv = NIVEIS.indexOf(r.cfg.nivel);
   r.deck = {}; r.trash = { i: [], c: [], m: [] };
   for (const t of TIPOS) {
-    r.deck[t] = shuffle(BARALHO[t].map((q, n) => ({ q, n })).filter(x => r.cfg.pesado || !x.q[2]).map(({ q, n }) => ({ id: t + n, tp: t, t: q[0], s: q[1] })));
+    r.deck[t] = mistura(r, BARALHO[t].map((q, n) => ({ q, n })).filter(x => (x.q[2] || 0) <= nv && (nv < 2 || !BARALHO.crianca.test(x.q[0]))).map(({ q, n }) => ({ id: t + n, tp: t, t: q[0], s: q[1], nv: q[2] || 0 })));
   }
 }
 function draw(r, t) {
-  if (!r.deck[t].length) { r.deck[t] = shuffle(r.trash[t]); r.trash[t] = []; }
+  if (!r.deck[t].length) { r.deck[t] = mistura(r, r.trash[t]); r.trash[t] = []; }
   return r.deck[t].pop();
 }
 const live = r => [...r.players.values()].filter(p => p.on);
@@ -164,7 +173,7 @@ class Err extends Error {}
 function control(r, b) { // comandos do líder ou da TV
   if (b.op === 'cfg' && r.phase === 'lobby') {
     if ([1, 2, 3].includes(b.voltas)) r.cfg.voltas = b.voltas;
-    if (typeof b.pesado === 'boolean') r.cfg.pesado = b.pesado;
+    if (NIVEIS.includes(b.nivel)) r.cfg.nivel = b.nivel;
     if (RITMO[b.ritmo]) r.cfg.ritmo = b.ritmo;
   } else if (b.op === 'start' && r.phase === 'lobby') {
     if (live(r).length < MIN) throw new Err('Precisa de pelo menos ' + MIN + ' pessoas.'); start(r);

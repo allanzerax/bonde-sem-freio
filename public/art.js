@@ -75,6 +75,12 @@
     presente: function () { return R(-24, -8, 48, 36, 3, c('teal')) + R(-28, -18, 56, 14, 3, c('teal')) + F('M-6 -16H6V26H-6Z', c('amarelo')) + P('M0 -18Q-24 -40 -20 -20ZM0 -18Q24 -40 20 -20Z', c('amarelo'), 4); },
     pato: function () { return P('M-30 4Q-10 14 -8 -6Q-14 -32 6 -32Q24 -32 22 -12Q20 -2 26 6Q26 26 0 26Q-28 26 -30 4Z', c('amarelo')) + P('M21 -20L36 -14L21 -8Z', c('laranja'), 4) + C(9, -19, 4, INK, 0); },
     pudim: function () { return E(0, 24, 38, 8, '#fff') + P('M-28 22L-19 -18H19L28 22Z', '#ffd873') + P('M-20 -18Q0 -26 20 -18L23 -4Q14 6 9 -5Q2 10 -5 -4Q-14 6 -23 -4Z', '#a4501c', 4); },
+    arma: function () { return '<g transform="translate(-9 -6)">' + P('M-14 -2H4L-1 26H-17Z', c('marrom')) + P('M-18 -18H38V-3H-18Z', c('cinza')) + L('M4 -2Q14 8 2 12', null, 5) + L('M-10 -11H14', null, 3) + '</g>'; },
+    cacto: function () { return L('M-14 2Q-32 2 -30 -20M14 -6Q32 -6 30 -28', INK, 19) + L('M-14 2Q-32 2 -30 -20M14 -6Q32 -6 30 -28', '#4fbf67', 9) + P('M-15 12V-34Q-15 -50 0 -50Q15 -50 15 -34V12Z', '#4fbf67') + L('M-5 -34V-26M6 -22V-14M-5 -10V-2', '#fff', 4) + C(6, -50, 7, c('rosa'), 4) + P('M-20 10H20L14 36H-14Z', '#d9703a'); },
+    burguer: function () { return P('M-32 -8Q-30 -34 0 -34Q30 -34 32 -8Z', '#e9a350') + L('M-14 -22l3 2M2 -26l3 2M14 -18l3 2', '#fff5df', 4) + P('M-34 -8H34Q28 4 20 -2Q12 8 2 0Q-8 8 -16 -1Q-26 6 -34 -8Z', c('lima'), 4) + R(-31, 1, 62, 12, 5, '#7a3b22') + P('M-31 13H31Q31 28 18 28H-18Q-31 28 -31 13Z', '#e9a350'); },
+    melancia: function () { return P('M-36 -12Q0 60 36 -12Z', '#3f9e55') + F('M-27 -9Q0 40 27 -9Z', '#ff5a5f') + F('M-12 -2l3 7l-6 -1zM3 2l3 7l-6 -1zM14 -3l3 7l-6 -1z', INK); },
+    lapis: function () { return '<g transform="rotate(35)">' + R(-9, -40, 18, 56, 2, c('amarelo')) + R(-9, -48, 18, 11, 3, c('rosa')) + P('M-9 16H9L0 36Z', '#f6d5a8') + F('M-3.500 29H3.500L0 36Z', INK) + '</g>'; },
+    cone: function () { return P('M-6 -40H6L20 24H-20Z', c('laranja')) + F('M-9 -14H9L12 0H-12Z', '#fff') + R(-30, 22, 60, 11, 3, c('laranja')); },
     interroga: function () { return C(0, 0, 30, '#fff') + T(0, 17, 48, '?', c('roxo')); }
   };
   function star(x, y, r, f, n, k) {
@@ -180,6 +186,7 @@
   }
   function extras(sp) {
     var s = '';
+    if (sp.b === 'escova') s += R(91, sp.k === 'dog' ? 111 : 103, 18, 11, 2, INK, 2);
     if (sp.b === 'bigode') s += P('M100 106Q82 94 64 112Q82 120 100 111Q118 120 136 112Q118 94 100 106Z', sp.hc, 4);
     switch (sp.g) {
       case 'round': s += C(78, 88, 21, '#ffffff22', 4.5) + C(122, 88, 21, '#ffffff22', 4.5) + L('M99 86H101M57 84L46 80M143 84L154 80', null, 5); break;
@@ -223,7 +230,7 @@
   function limb(d, col, w) { return L(d, INK, (w || 13) + 10) + L(d, col, w || 13); }
   function arms(sp, sleeve) {
     var a = sp.a, s = '';
-    if (sp.k === 'bird') return P('M58 146Q24 160 34 190Q56 188 64 170ZM142 146Q176 160 166 190Q144 188 136 170Z', sp.pele);
+    if (sp.k === 'bird') return (sp.p && OBJ[sp.p] ? '<g transform="translate(172 168) scale(.92)">' + OBJ[sp.p]() + '</g>' : '') + P('M58 146Q24 160 34 190Q56 188 64 170ZM142 146Q176 160 166 190Q144 188 136 170Z', sp.pele);
     var l = a === 'up' ? ['M66 148Q34 140 26 106', 26, 100] : a === 'hips' ? ['M64 148Q26 162 58 184', 60, 184] : ['M64 148Q40 162 40 186', 40, 190];
     var r = a === 'up' && !sp.p ? ['M134 148Q166 140 174 106', 174, 100] : sp.p ? ['M136 148Q158 164 168 150', 170, 148] : a === 'hips' ? ['M136 148Q174 162 142 184', 140, 184] : ['M136 148Q160 162 160 186', 160, 190];
     s += limb(l[0], sleeve) + C(l[1], l[2], 11, sp.pele) + limb(r[0], sleeve);
