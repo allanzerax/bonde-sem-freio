@@ -1,0 +1,10 @@
+@font-face{font-family:'Lilita One';src:url(lilita.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:700;src:url(nunito7.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:900;src:url(nunito9.woff2) format('woff2')}
+:root{color-scheme:light;--ink:#241a33;--creme:#fff6e2;--sol:#ffc72e;--coral:#ff6b4a;--verm:#d8432f;--teal:#1f8580;--A:#2f6fd0;--B:#c22f6e;--mod:#ffe07a}
+*{box-sizing:border-box;margin:0}
+button,input{font:inherit;color:inherit}
+h1,h2,h3,.lil{font-family:'Lilita One','Arial Black',sans-serif;font-weight:400;line-height:1.05}
+.carta{background:#fff;border:5px solid var(--ink);color:var(--ink);overflow:hidden}
+.ti{background:#22a6a1}.tc{background:#e5383b}.tm{background:#ffc72e}
+.lA{background:var(--A);color:#fff}.lB{background:var(--B);color:#fff}
