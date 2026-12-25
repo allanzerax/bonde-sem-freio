@@ -40,19 +40,19 @@ class Particles {
     this.obj = new THREE.Points(g, this.mat); this.obj.frustumCulled = false; this.obj.renderOrder = add ? 12 : 11;
   }
   emit(x, y, z, vx, vy, vz, c, life, s0, s1, type, { grav = 0, drag = 0, spin = 0, a = 1 } = {}) {
-    const i = this.i = (this.i + 1) % this.max, j = i * 3, k = i * 8, q = i * 4;
+    this.live++; const i = this.i = (this.i + 1) % this.max, j = i * 3, k = i * 8, q = i * 4;
     this.pos[j] = x; this.pos[j+1] = y; this.pos[j+2] = z; this.vel[j] = vx; this.vel[j+1] = vy; this.vel[j+2] = vz;
     this.col[q] = c.r; this.col[q+1] = c.g; this.col[q+2] = c.b; this.col[q+3] = a; this.dat[j] = s0; this.dat[j+1] = type; this.dat[j+2] = Math.random() * 6.28;
     this.p.set([life, life, s0, s1, grav, drag, spin, a], k);
   }
   update(dt) {
-    const { p, pos, vel, col, dat } = this;
-    for (let i = 0; i < this.max; i++) { const k = i * 8; if (p[k] <= 0) continue; const j = i * 3; p[k] -= dt;
+    const { p, pos, vel, col, dat } = this; if (!this.live) { this.obj.visible = false; return; } this.obj.visible = true; let n = 0;
+    for (let i = 0; i < this.max; i++) { const k = i * 8; if (p[k] <= 0) continue; n++; const j = i * 3; p[k] -= dt;
       if (p[k] <= 0) { pos[j+1] = -9999; col[i*4+3] = 0; continue; }
       const t = 1 - p[k] / p[k+1], d = Math.exp(-p[k+5] * dt); vel[j] *= d; vel[j+1] = vel[j+1] * d - p[k+4] * dt; vel[j+2] *= d;
       pos[j] += vel[j] * dt; pos[j+1] += vel[j+1] * dt; pos[j+2] += vel[j+2] * dt;
       dat[j] = p[k+2] + (p[k+3] - p[k+2]) * Math.sqrt(t); dat[j+2] += p[k+6] * dt; col[i*4+3] = p[k+7] * (t < .1 ? t * 10 : 1 - (t - .1) / .9); }
-    for (const n in this.geo.attributes) this.geo.attributes[n].needsUpdate = true;
+    this.live = n; for (const a in this.geo.attributes) this.geo.attributes[a].needsUpdate = true;
   }
 }
 const C = h => new THREE.Color(h);
@@ -75,6 +75,11 @@ export class FX {
     this.last = new Map();
     // ondas de choque
     this.rings = []; for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.visible = false; m.userData = { t: 1, r: 1, d: 1 }; this.rings.push(m); this.group.add(m); }
+    // linhas de velocidade: triângulos finos nas bordas (antes era um SVG de tela cheia por cima do 3D)
+    const N = 34, lp = new Float32Array(N * 9), lg = new THREE.BufferGeometry(); for (let i = 0; i < N; i++) for (let v = 0; v < 3; v++) lp.set([(i + Math.random() * .6) / N * 6.283, v, Math.random() * 0 + i * .37], i * 9 + v * 3); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+    this.lines = new THREE.Mesh(lg, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { uI: { value: 0 }, uT: { value: 0 }, uA: { value: 1.7 } },
+      vertexShader: 'uniform float uT,uA; varying float a; void main(){ float k=fract(sin(position.z*91.7+floor(uT*14.+position.z)*7.3)*437.5), an=position.x+k*.16; float tip=step(position.y,.5); float r=tip>.5?.74+k*.34:1.75; float w=(position.y-1.5)*2.*(1.-tip)*(.012+.014*k); vec2 d=vec2(cos(an),sin(an)), q=d*r+vec2(-d.y,d.x)*w; a=1.-tip; if(uA<1.)q.y*=1.; gl_Position=vec4(q,0.,1.); }',
+      fragmentShader: 'uniform float uI; varying float a; void main(){ gl_FragColor=vec4(1.,1.,1.,a*uI); }' })); this.lines.frustumCulled = false; this.lines.renderOrder = 30; this.group.add(this.lines);
     this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.E = new THREE.Euler(0, 0, 0, 'YXZ'); this.P = new THREE.Vector3(); this.S = new THREE.Vector3();
   }
   ring(x, y, z, r, color, d = .6) { const m = this.rings.find(m => !m.visible) || this.rings[0]; m.visible = true; m.position.set(x, y + .3, z); m.material.color.set(color); Object.assign(m.userData, { t: 0, r, d }); }
@@ -129,6 +134,7 @@ export class FX {
     if (this.skDirty) { this.skDirty = false; this.sg.attributes.position.needsUpdate = true; this.sg.attributes.color.needsUpdate = true; }
     for (const m of this.rings) if (m.visible) { const u = m.userData; u.t += dt / u.d; if (u.t >= 1) { m.visible = false; continue; } const e = 1 - (1 - u.t) ** 3; m.scale.setScalar(.5 + u.r * e); m.material.opacity = (1 - u.t) * .9; }
   }
+  setLines(v, t, asp) { this.lines.visible = v > .02; const u = this.lines.material.uniforms; u.uI.value = v; u.uT.value = t; u.uA.value = asp; }
   setHeight(h) { this.soft.mat.uniforms.uH.value = h; this.glow.mat.uniforms.uH.value = h; }
   dispose() { this.scene.remove(this.group); this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); this.map.dispose(); }
 }

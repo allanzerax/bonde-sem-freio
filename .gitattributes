@@ -3,3 +3,4 @@
 *.woff2 binary
 *.jpg binary
 ladeira/dist/* -diff
+*.mp3 binary

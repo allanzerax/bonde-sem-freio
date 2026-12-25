@@ -7,7 +7,7 @@ O link abre um menu na TV. Escolha com as setas e o OK do controle; cada jogo mo
 | Bonde Sem Freio (cartas) | `/bonde` | 3 a 12 |
 | Ladeira Abaixo (corrida de rolimã) | `/ladeira` | 1 a 8 |
 
-A corrida fica na pasta `ladeira/`. Para alterá-la: `cd ladeira && npm install && npm run build`, e suba a pasta `dist` junto. Na corrida o carrinho acelera sozinho: vire com o polegar, segure DERRAPAR nas curvas e solte para ganhar turbo.
+A corrida fica na pasta `ladeira/`. No canto da sala dela aparecem a versão, a resolução e os quadros por segundo da TV (`/ladeira?info=1` mostra também na corrida). Para alterá-la: `cd ladeira && npm install && npm run build`, e suba a pasta `dist` junto. Na corrida o carrinho acelera sozinho: vire com o polegar, segure DERRAPAR nas curvas e solte para ganhar turbo.
 
 # Bonde Sem Freio
 

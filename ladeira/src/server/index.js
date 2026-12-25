@@ -16,7 +16,7 @@ const BASE = '/ladeira', port = +process.env.PORT || 3000;
 
 /* ---------- HTTP ---------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+  '.png': 'image/png', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const GZ = new Set(['.html', '.js', '.css', '.svg', '.json', '.webmanifest']);
 const cache = new Map();
 
@@ -27,7 +27,7 @@ function load(file) {
   if (c && c.m === st.mtimeMs && c.size === st.size) return c;
   const body = fs.readFileSync(file), ext = path.extname(file).toLowerCase();
   const e = { m: st.mtimeMs, size: st.size, body, type: MIME[ext] || 'application/octet-stream', gz: GZ.has(ext) ? zlib.gzipSync(body, { level: 9 }) : null,
-    etag: '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"', long: ext === '.woff2' };
+    etag: '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"', long: ext === '.woff2' || ext === '.mp3' };
   cache.set(file, e);
   return e;
 }

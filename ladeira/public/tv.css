@@ -138,3 +138,5 @@ canvas{display:block}
 .rb .btn+.btn{margin-left:2rem}
 
 .btns .btn.meio{display:inline-block;width:48.5%;vertical-align:top;padding-left:0;padding-right:0;text-align:center;box-sizing:border-box}.btns .btn.meio+.btn.meio{margin-left:3%}
+
+.sl{display:none!important}

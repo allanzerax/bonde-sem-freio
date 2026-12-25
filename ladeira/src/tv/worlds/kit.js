@@ -93,13 +93,13 @@ export class Kit {
   makeAtlas(cells, bg) { // cells: {nome: fn(ctx,w,h)} — células 256x128
     const cv = document.createElement('canvas'), cols = 4, keys = Object.keys(cells), rows = Math.max(1, Math.ceil(keys.length / cols)), H = rows <= 2 ? 256 : rows <= 4 ? 512 : 1024; cv.width = 1024; cv.height = H; const g = cv.getContext('2d'); const uv = {};
     keys.forEach((k, i) => { const x = i % cols * 256, y = (i / cols | 0) * 128; g.save(); g.beginPath(); g.rect(x, y, 256, 128); g.clip(); g.translate(x, y); g.textAlign = 'center'; g.textBaseline = 'middle'; cells[k](g, 256, 128); g.restore(); const e = 1.5; uv[k] = [(x + e) / 1024, 1 - (y + 128 - e) / H, (x + 256 - e) / 1024, 1 - (y + e) / H]; });
-    const t = this.own(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.atlas = { uv, t };
+    const t = this.own(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.q ? 4 : 2; this.atlas = { uv, t };
     this.mat.sign = this.own(new THREE.MeshBasicMaterial({ map: t, vertexColors: true, side: THREE.DoubleSide, alphaTest: .35 }));
   }
   // ---------- pista ----------
   // o: {tex:canvas, texLen, curb:[a,b], shoulder:cor, shoulder2, wall:fn(kit,sample) | {a,b,h}, road(s,lat)->Color mult, lift}
   road(o) {
-    const T0 = this.track, n = T0.n, K = this.K, tex = this.own(new THREE.CanvasTexture(o.tex)); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const T0 = this.track, n = T0.n, K = this.K, tex = this.own(new THREE.CanvasTexture(o.tex)); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.q ? 8 : 4;
     const mat = this.own(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true })); this.roadMat = mat; if (o.emissive) { mat.emissive = C(o.emissive); mat.emissiveMap = tex; }
     const L = [-1, -.6, -.2, .2, .6, 1], reps = Math.round(T0.length / o.texLen), white = C('#fff');
     for (let k = 0; k < K; k++) {
@@ -163,9 +163,9 @@ export class Kit {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` })));
-    m.frustumCulled = false; m.renderOrder = -10; this.group.add(m);
+    m.frustumCulled = false; m.renderOrder = 50; m.material.depthTest = true; m.material.depthFunc = THREE.LessEqualDepth; this.group.add(m); // por último: só pinta o que sobrou da tela
     if (stars) { const q = [], s = []; const r = rng(7); for (let i = 0; i < stars; i++) { const a = r() * 6.283, y = .06 + r() * .9, w = Math.sqrt(1 - y * y); q.push(Math.cos(a) * w * 700, y * 700, Math.sin(a) * w * 700); s.push(1 + r() * r() * 3); } const sg = this.own(new THREE.BufferGeometry()); sg.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); sg.setAttribute('sz', new THREE.Float32BufferAttribute(s, 1));
-      const sm = new THREE.Points(sg, this.own(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uT: this.time }, vertexShader: 'attribute float sz; uniform float uT; varying float a; void main(){ a=.55+.45*sin(uT*2.+position.x); gl_Position=(projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.)).xyww; gl_PointSize=sz; }', fragmentShader: 'varying float a; void main(){ gl_FragColor=vec4(1.,.97,.88,a); }' }))); sm.frustumCulled = false; sm.renderOrder = -9; this.group.add(sm); }
+      const sm = new THREE.Points(sg, this.own(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uT: this.time }, vertexShader: 'attribute float sz; uniform float uT; varying float a; void main(){ a=.55+.45*sin(uT*2.+position.x); gl_Position=(projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.)).xyww; gl_PointSize=sz; }', fragmentShader: 'varying float a; void main(){ gl_FragColor=vec4(1.,.97,.88,a); }' }))); sm.frustumCulled = false; sm.renderOrder = -9; sm.material.depthTest = true; this.group.add(sm); }
   }
   // camada distante (montanhas, nuvens): uma malha só, sem neblina
   far(fn) { const save = this.cur, old = this.root; this.root = null; this.cur = 'far'; fn(this); this.cur = save; this.root = old; }
@@ -218,12 +218,26 @@ export class Kit {
       const m = new THREE.Mesh(g, mat); m.name = k; m.matrixAutoUpdate = false; m.castShadow = name === 'solid' && ch !== 'far'; m.receiveShadow = m.castShadow; this.group.add(m); }
     this.b = {};
   }
+  // modo leve: sol e céu são fixos, então a luz vai para a cor dos vértices e o pixel fica barato
+  bake(hemi, sun) {
+    const L = sun.position.clone().normalize(), hs = hemi.color.clone().multiplyScalar(hemi.intensity / Math.PI), hg = hemi.groundColor.clone().multiplyScalar(hemi.intensity / Math.PI), sc = sun.color.clone().multiplyScalar(sun.intensity / Math.PI), done = new Map(), basic = new Map();
+    this.group.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.material.isMeshLambertMaterial) return; const g = o.geometry, n = g.attributes.normal, c = g.attributes.color, m = o.material; if (!n || !c) return;
+      if (!done.has(g)) { done.set(g, 1); const a = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) { const h = n.getY(i) * .5 + .5, d = Math.max(0, n.getX(i) * L.x + n.getY(i) * L.y + n.getZ(i) * L.z); a[i * 3] = c.getX(i) * (hg.r + (hs.r - hg.r) * h + sc.r * d); a[i * 3 + 1] = c.getY(i) * (hg.g + (hs.g - hg.g) * h + sc.g * d); a[i * 3 + 2] = c.getZ(i) * (hg.b + (hs.b - hg.b) * h + sc.b * d); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+      if (m.emissiveMap) return this.glowBase(o, m); if (!basic.has(m)) { const b = this.own(new THREE.MeshBasicMaterial({ map: m.map, vertexColors: true, side: m.side, fog: m.fog, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits })); if (m === this.mat.solid) { b.onBeforeCompile = m.onBeforeCompile; b.customProgramCacheKey = () => 'sb'; } basic.set(m, b); } o.material = basic.get(m);
+    });
+  }
+  glowBase(o, m) { // emissivo + luz = mapa * (cor assada + emissivo)
+    const c = o.geometry.attributes.color, e = m.emissive, k = m.emissiveIntensity; if (!o.geometry.userData.em) { o.geometry.userData.em = 1; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) + e.r * k, c.getY(i) + e.g * k, c.getZ(i) + e.b * k); }
+    o.material = this.own(new THREE.MeshBasicMaterial({ map: m.map, vertexColors: true, side: m.side, fog: m.fog }));
+  }
   // instâncias animadas. fn(i, t, obj) ajusta obj (Object3D)
   inst(geo, mat, n, fn, every = 1) { const m = new THREE.InstancedMesh(this.own(geo), this.own(mat), n), o = new THREE.Object3D(); m.frustumCulled = false; const up = t => { for (let i = 0; i < n; i++) { fn(i, t, o); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.instanceMatrix.needsUpdate = true; }; up(0); let f = 0; this.tick.push(t => { if (f++ % every === 0) up(t); }); this.group.add(m); return m; }
   // geometria avulsa com as mesmas ferramentas (para instanciar)
   loose(fn) { const b = this.b, c = this.cur, r = this.root; this.b = {}; this.cur = 'x'; this.root = null; fn(this); const g = this.b['solid|x'] || this.b['glow|x']; this.b = b; this.cur = c; this.root = r; return g.geo(); }
   world(o) { const { fog, background, envLight, sunDir, minimapColor } = o; const E = envLight;
     const hemi = new THREE.HemisphereLight(E.sky, E.ground, E.hemi), sun = new THREE.DirectionalLight(E.sun, E.sunI); sun.position.copy(sunDir).multiplyScalar(200); this.group.add(hemi, sun, sun.target);
+    if (!this.q) this.bake(hemi, sun);
     const self = this; return { group: this.group, fog, background, envLight, sunDir, minimapColor, sun, ground: this.ground, update(dt, t) { self.time.value = t; for (const f of self.tick) f(t); }, dispose() { self.group.parent && self.group.parent.remove(self.group); self.disp.forEach(d => d.dispose()); self.group.traverse(q => q.isInstancedMesh && q.dispose()); } }; }
 }
 // textura de pista: fn(ctx, W, H) — W = largura da pista, H = comprimento

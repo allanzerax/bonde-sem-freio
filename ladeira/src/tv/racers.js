@@ -1,5 +1,6 @@
 import { Group, Mesh, Object3D, Color, SphereGeometry, ShaderMaterial, DoubleSide } from 'three';
 import { vinyl } from './racers/kit.js';
+export { setLite, setLight } from './racers/kit.js';
 import { DEFS, wheels, steerPart, arm, eyes } from './racers/chars.js';
 import { buildItem, buildBox } from './racers/items.js';
 
@@ -85,7 +86,9 @@ export function createRacer(charId, { quality = 2 } = {}) {
     inv += ((st.invincible ? 1 : 0) - inv)*Math.min(1, dt*8); dark += ((st.dark ? 1 : 0) - dark)*Math.min(1, dt*6); U.uT.value = t; U.uInv.value = inv*.75; U.uDark.value = dark; U.uFlash.value = flash;
   }
   update(.016, N);
-  return { group, body, update, dispose() { mat.dispose(); group.removeFromParent(); } };
+  const small = [eye, aL, aR, s2, steer]; let det = true;
+  const detail = v => { if (v !== det) { det = v; for (const o of small) o.visible = v; } }; // longe da câmera, some o que não dá para ver
+  return { group, body, update, detail, dispose() { mat.dispose(); group.removeFromParent(); } };
 }
 
 export function createItemModel(id, quality = 2) {

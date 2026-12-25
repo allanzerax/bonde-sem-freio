@@ -1,6 +1,6 @@
 // Kit de modelagem: junta primitivas em UMA geometria com cor e brilho por vértice.
 import { BufferGeometry, BufferAttribute, SphereGeometry, CylinderGeometry, TorusGeometry, TubeGeometry, LatheGeometry, BoxGeometry,
-  CatmullRomCurve3, Vector3, Vector2, Matrix4, Euler, Quaternion, Color, MeshPhongMaterial } from 'three';
+  CatmullRomCurve3, Vector3, Vector2, Matrix4, Euler, Quaternion, Color, MeshPhongMaterial, MeshBasicMaterial } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -65,7 +65,30 @@ export class Part {
   }
 }
 // Vinil: phong + brilho por vértice + luz de contorno. Efeitos por uniforms.
+// Modo leve (TV): mesma cara, com a luz calculada por vértice em vez de por pixel.
+const LUZ = { uSky: { value: new Color() }, uGnd: { value: new Color() }, uSun: { value: new Color() }, uDir: { value: new Vector3(0, 1, 0) } }; let lite = false;
+export function setLite(v) { lite = v; }
+export function setLight(E, dir) { const k = 1 / Math.PI; LUZ.uSky.value.set(E.sky).multiplyScalar(E.hemi * k); LUZ.uGnd.value.set(E.ground).multiplyScalar(E.hemi * k); LUZ.uSun.value.set(E.sun).multiplyScalar(E.sunI * k); LUZ.uDir.value.copy(dir).normalize(); }
+function vinylLite() {
+  const m = new MeshBasicMaterial({ vertexColors: true });
+  const u = m.userData.u = { uRim: { value: .32 }, uT: { value: 0 }, uInv: { value: 0 }, uDark: { value: 0 }, uFlash: { value: 0 } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u, LUZ);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float gloss; varying vec3 vLz; varying vec4 vEx; uniform vec3 uSky,uGnd,uSun,uDir; uniform float uRim;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec3 nW=normalize(mat3(modelMatrix)*normal), vW=normalize(cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz); float nv=max(dot(nW,vW),0.), up=nW.y*.5+.5;
+        float rm=(1.-nv)*(1.-nv)*(1.-nv); float sp=pow(max(dot(nW,normalize(vW+uDir)),0.),40.)*gloss;
+        vLz=(mix(uGnd,uSky,up)+uSun*max(dot(nW,uDir),0.))*mix(.80,1.06,up); vEx=vec4(uSun*sp*1.1+vec3(rm*uRim*.3*(.45+.55*clamp(nW.y+.4,0.,1.))),rm); vLz+=rm*uRim*.7*(.45+.55*clamp(nW.y+.4,0.,1.));`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLz; varying vec4 vEx; uniform float uT,uInv,uDark,uFlash;')
+      .replace('#include <opaque_fragment>', `outgoingLight=diffuseColor.rgb*vLz+vEx.rgb;
+        if(uInv>.01){ vec3 rb=.5+.5*cos(uT*7.+gl_FragCoord.y*.02+vec3(0.,2.1,4.2)); outgoingLight=mix(outgoingLight,outgoingLight*.55+rb*(.35+vEx.a),uInv); }
+        outgoingLight*=1.-uDark*.72; outgoingLight+=uFlash;
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'vinylL'; return m;
+}
 export function vinyl(opts = {}) {
+  if (lite) return vinylLite();
   const m = new MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0xffffff, ...opts });
   const u = m.userData.u = { uRim: { value: .32 }, uT: { value: 0 }, uInv: { value: 0 }, uDark: { value: 0 }, uFlash: { value: 0 } };
   m.onBeforeCompile = s => {

@@ -1,0 +1,40 @@
+// node confere.js: decodifica no Chromium, mede emenda/pico e exercita o player de verdade
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), es = require('esbuild');
+(async () => {
+  const js = es.buildSync({ stdin: { contents: "import {createAudio} from '../tv/audio.js'; import T from './tabela.js'; window.createAudio=createAudio; window.T=T;", resolveDir: __dirname }, bundle: true, write: false, target: ['es2018', 'chrome72'], format: 'iife' }).outputFiles[0].text;
+  const srv = http.createServer((q, r) => { const u = q.url.split('?')[0]; if (u === '/') return r.end('<script src=/a.js></script>'); if (u === '/g') return r.end('<script src=/a.js></script><script>c=new AudioContext();c.suspend();R=c.resume.bind(c);c.resume=()=>window.ok?R():new Promise(()=>{});a=createAudio({ctx:c});a.music("menu");a.tryUnlock();setTimeout(()=>a.tryUnlock(),200);S=[];a.onState(s=>S.push(s));setTimeout(()=>{B=a.blocked},600);document.onclick=()=>{ok=true;a.unlock()}</script>'); if (u === '/a.js') return r.end(js); const f = path.join(__dirname, '../../public/som', path.basename(u)); if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', 'audio/mpeg'); r.end(fs.readFileSync(f)); }).listen(0);
+  const url = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), b2 = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
+  const p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(url);
+  const dec = p.evaluate(async () => {
+    const out = [];
+    for (const sr of [44100, 48000]) for (const n of [...Object.keys(T.musica), 'fx']) {
+      const a = await (await fetch('/ladeira/som/' + n + '.mp3')).arrayBuffer(), c = new OfflineAudioContext(2, 1, sr), t = performance.now(), d = await c.decodeAudioData(a), ms = Math.round(performance.now() - t), x = d.getChannelData(0);
+      let pk = 0, nan = 0; for (let ch = 0; ch < d.numberOfChannels; ch++) for (const v of d.getChannelData(ch)) { if (v !== v) nan++; else if (Math.abs(v) > pk) pk = Math.abs(v); }
+      let off = 0; if (n === 'fx') { let m = 0; for (let i = 0; i < sr * .28; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); off = i / sr - T.marca; } }
+      const seams = n === 'fx' ? Object.entries(T.laco).map(([k, v]) => [k, v[0] + .06 + off, v[1]]) : [[n, T.pad, T.musica[n]]], r = {};
+      for (const [k, s, L] of seams) { // toca o laço de verdade e compara a emenda com o resto do som
+        const o = new OfflineAudioContext(1, sr * .4 | 0, sr), q = o.createBufferSource(); q.buffer = d; q.loop = true; q.loopStart = s; q.loopEnd = s + L; q.connect(o.destination); q.start(0, s + L - .2); const y = (await o.startRendering()).getChannelData(0), m = Math.round(.2 * sr), dd = [];
+        for (let i = 2; i < y.length; i++) dd.push(Math.abs(y[i] - 2 * y[i - 1] + y[i - 2])); const at = Math.max(...dd.slice(m - 6, m + 6)), rest = dd.slice(0, m - 200).concat(dd.slice(m + 200)).sort((a, b) => a - b), e = (a, b) => { let z = 0; for (let i = a; i < b; i++) z += y[i] * y[i]; return z / (b - a) + 1e-9; };
+        // dobra: amostras depois do fim do laço têm de repetir o começo
+        let er = 0, en = 0; for (let i = 0; i < sr * .05; i++) { const g = x[Math.round((s + L) * sr) + i] - x[Math.round(s * sr) + i]; er += g * g; en += x[Math.round(s * sr) + i] ** 2; }
+        r[k] = 'salto/p99=' + (at / rest[rest.length * .99 | 0]).toFixed(2) + ' energia=' + (10 * Math.log10(e(m, m + 900) / e(m - 900, m))).toFixed(1) + 'dB erro_circular=' + (10 * Math.log10(er / en)).toFixed(0) + 'dB';
+      }
+      out.push(`${n}@${sr} ${d.duration.toFixed(2)}s pico=${(20 * Math.log10(pk)).toFixed(1)}dBFS nan=${nan} decod=${ms}ms ` + (n === 'fx' ? 'atraso=' + (off * 1000).toFixed(1) + 'ms ' : '') + JSON.stringify(r));
+    } return out;
+  });
+  const p3 = await b.newPage(); p3.on('pageerror', e => errs.push(e.message)); await p3.goto(url);
+  const play = p3.evaluate(async () => {
+    const w = ms => new Promise(r => setTimeout(r, ms)), a = createAudio(), log = [], st = []; a.onState(s => st.push(s)); log.push('antes: blocked=' + a.blocked); a.music('menu'); a.tryUnlock(); await w(2500); const D = a._dbg, an = D.ctx.createAnalyser(); an.fftSize = 8192; D.out.connect(an); const buf = new Float32Array(8192), fr = new Float32Array(4096);
+    const lev = async (ms, each) => { let s = 0, n = 0, pk = 0; const t = performance.now(), cen = [0, 0]; while (performance.now() - t < ms) { if (each) each(); an.getFloatTimeDomainData(buf); for (const v of buf) { s += v * v; n++; pk = Math.max(pk, Math.abs(v)); } an.getFloatFrequencyData(fr); fr.forEach((q, i) => { const e = Math.pow(10, q / 10); if (e > 0) { cen[0] += e * i; cen[1] += e; } }); await w(50); } return (10 * Math.log10(s / n + 1e-12)).toFixed(1) + 'dB pico ' + (20 * Math.log10(pk + 1e-9)).toFixed(1) + ' centro ' + Math.round(cen[0] / cen[1] * D.ctx.sampleRate / 8192) + 'Hz'; };
+    log.push('estado ' + st + ' tocando=' + D.cur + ' fx=' + D.fx, 'música: ' + await lev(1500)); for (const n of ['hit', 'boost']) { a.sfx(n); await w(180); const g = a._dbg.duck.gain.value; await w(1700); log.push('música em ' + n + ': ganho ' + g.toFixed(2) + ', 1,9 s depois ' + a._dbg.duck.gain.value.toFixed(2)); } a.music(null); await w(1300); log.push('silêncio: ' + await lev(300));
+    const base = { speedN: 0, throttle: 1, level: 0 }, seq = [['parado', { throttle: 0 }], ['v.15', { speedN: .15 }], ['v.4', { speedN: .4 }], ['v.7', { speedN: .7 }], ['v1', { speedN: 1 }], ['turbo', { speedN: 1.3, boost: true }], ['fora', { speedN: .5, off: true }], ['ar', { speedN: 1, air: true }], ['drift0', { speedN: .8, drift: true }], ['drift1', { speedN: .8, drift: true, level: 1 }], ['drift2', { speedN: .8, drift: true, level: 2 }], ['drift3', { speedN: .8, drift: true, level: 3 }]];
+    for (const [k, s] of seq) { const f = () => a.engine(0, Object.assign({}, base, s)); await lev(700, f); log.push('motor ' + k + ': ' + await lev(500, f)); }
+    log.push('4 motores v1: ' + await lev(900, () => { for (let i = 0; i < 6; i++) a.engine(i, { speedN: 1, throttle: 1 }); }) + ' vozes=' + a._dbg.eng.filter(Boolean).length); for (let i = 0; i < 6; i++) a.engine(i, null); await w(800);
+    for (const n of a._names) { const l0 = a._dbg.live; a.sfx(n); a.sfx(n); if (n === 'count') log.push('dois count seguidos: +' + (a._dbg.live - l0) + ' voz'); await w(70); } log.push('máx vozes=' + a._dbg.live, 'tudo junto: ' + await (async () => { a.music('orla'); await w(1500); a.finalLap(true); a.sfx('hit'); a.sfx('boost'); a.sfx('pamonha'); return lev(700, () => { for (let i = 0; i < 4; i++) a.engine(i, { speedN: 1.2, boost: true }); }); })()); return log;
+  });
+  // resume() só funciona depois do clique, como numa TV
+  const p2 = await b2.newPage(); await p2.goto(url + '/g');
+  const gest = (async () => { await p2.waitForTimeout(1200); const x = await p2.evaluate(() => B); await p2.mouse.click(20, 20); await p2.waitForTimeout(2500); return `bloqueio simulado (o headless libera áudio sem gesto): blocked=${x}; após clique blocked=${await p2.evaluate(() => a.blocked)} tocando=${await p2.evaluate(() => a._dbg.cur)} eventos=${await p2.evaluate(() => S.join())}`; })();
+  console.log((await dec).join('\n')); console.log((await play).join('\n')); console.log(await gest, 'erros:', errs);
+  const p4 = await b.newPage(); p4.on('pageerror', e => errs.push(e.message)); await p4.route('**/som/**', q => q.fulfill({ status: 404, body: '' })); await p4.goto(url); console.log('sem arquivos:', await p4.evaluate(async () => { const a = createAudio(); a.unlock(); a.music('orla'); await new Promise(r => setTimeout(r, 600)); a.sfx('hit'); a.engine(0, { speedN: 1 }); a.finalLap(true); a.music('menu'); a.engine(0, null); return 'segue sem som, tocando=' + a._dbg.cur; }), 'erros:', errs); await b.close(); await b2.close(); srv.close();
+})().catch(e => { console.error(e); process.exit(1); });

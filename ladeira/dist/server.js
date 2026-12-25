@@ -8426,6 +8426,7 @@ var MIME = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".mp3": "audio/mpeg",
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
@@ -8452,7 +8453,7 @@ function load(file) {
     type: MIME[ext] || "application/octet-stream",
     gz: GZ.has(ext) ? import_zlib.default.gzipSync(body, { level: 9 }) : null,
     etag: '"' + import_crypto.default.createHash("sha1").update(body).digest("hex").slice(0, 16) + '"',
-    long: ext === ".woff2"
+    long: ext === ".woff2" || ext === ".mp3"
   };
   cache.set(file, e);
   return e;

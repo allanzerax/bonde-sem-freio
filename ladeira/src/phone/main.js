@@ -75,7 +75,7 @@ function render() {
   if (racing) pg.innerHTML = '';
   document.body.style.overflow = racing ? 'hidden' : '';
   document.querySelector('meta[name=theme-color]').content = racing ? '#2b1b3d' : '#ffcf33';
-  ctl.show(racing, pc);
+  ctl.show(racing, pc, you.char);
   if (racing) return;
   const s = JSON.stringify([st, tiltMsg, ctl.tilt]); if (s === sig) return; sig = s;
   const y = window.scrollY;
