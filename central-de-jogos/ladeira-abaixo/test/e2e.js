@@ -1,6 +1,6 @@
 // Teste de ponta a ponta: TV + 2 celulares reais (páginas) no mesmo servidor. node test/e2e.js [pastaDasFotos]
 const {chromium}=require('playwright'),{spawn}=require('child_process'),path=require('path');const O=process.argv[2]||__dirname;
-(async()=>{const srv=spawn('node',[path.join(__dirname,'../../server.js')],{env:{...process.env,PORT:'3457'}});await new Promise(r=>setTimeout(r,900));
+(async()=>{const srv=spawn('node',[path.join(__dirname,'../../../server.js')],{env:{...process.env,PORT:'3457'}});await new Promise(r=>setTimeout(r,900));
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const errs=[];let fail=0;const ok=(n,c,x='')=>{console.log(c?'OK  ':'FALHA',n,x);if(!c)fail++};
 try{const tv=await b.newPage({viewport:{width:640,height:360}});tv.on('pageerror',e=>errs.push('tv '+e.message));await tv.goto('http://localhost:3457/ladeira/?q=0&s=0.5');
 await tv.waitForFunction(()=>window.__game&&__game.S);const code=await tv.waitForFunction(()=>{const m=document.body.innerText.match(/\/j\/([A-Z]{4})/);return m&&m[1]}).then(h=>h.jsonValue());ok('sala criada',!!code,code);

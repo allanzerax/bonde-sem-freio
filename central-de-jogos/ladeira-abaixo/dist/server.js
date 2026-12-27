@@ -33,9 +33,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/constants.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/constants.js
 var require_constants = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/constants.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/constants.js"(exports2, module2) {
     "use strict";
     var BINARY_TYPES = ["nodebuffer", "arraybuffer", "fragments"];
     var hasBlob = typeof Blob !== "undefined";
@@ -56,9 +56,9 @@ var require_constants = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/buffer-util.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/buffer-util.js
 var require_buffer_util = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/buffer-util.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/buffer-util.js"(exports2, module2) {
     "use strict";
     var { websocketMask, websocketUnmask } = require("http");
     var {
@@ -166,9 +166,9 @@ var require_buffer_util = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/limiter.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/limiter.js
 var require_limiter = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/limiter.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/limiter.js"(exports2, module2) {
     "use strict";
     var kDone = /* @__PURE__ */ Symbol("kDone");
     var kRun = /* @__PURE__ */ Symbol("kRun");
@@ -216,9 +216,9 @@ var require_limiter = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/permessage-deflate.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/permessage-deflate.js
 var require_permessage_deflate = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/permessage-deflate.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/permessage-deflate.js"(exports2, module2) {
     "use strict";
     var zlib2 = require("zlib");
     var bufferUtil = require_buffer_util();
@@ -604,9 +604,9 @@ var require_permessage_deflate = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/validation.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/validation.js
 var require_validation = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/validation.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/validation.js"(exports2, module2) {
     "use strict";
     var { isUtf8 } = require("buffer");
     var { hasBlob } = require_constants();
@@ -805,9 +805,9 @@ var require_validation = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/receiver.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/receiver.js
 var require_receiver = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/receiver.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/receiver.js"(exports2, module2) {
     "use strict";
     var { Writable } = require("stream");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -1474,9 +1474,9 @@ var require_receiver = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/sender.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/sender.js
 var require_sender = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/sender.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/sender.js"(exports2, module2) {
     "use strict";
     var { Duplex } = require("stream");
     var { randomFillSync } = require("crypto");
@@ -1970,9 +1970,9 @@ var require_sender = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/event-target.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/event-target.js
 var require_event_target = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/event-target.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/event-target.js"(exports2, module2) {
     "use strict";
     var { kForOnEventAttribute, kListener } = require_constants();
     var kCode = /* @__PURE__ */ Symbol("kCode");
@@ -2199,9 +2199,9 @@ var require_event_target = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/extension.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/extension.js
 var require_extension = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/extension.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/extension.js"(exports2, module2) {
     "use strict";
     var { tokenChars } = require_validation();
     function push(dest, name, elem) {
@@ -2352,9 +2352,9 @@ var require_extension = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/websocket.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/websocket.js
 var require_websocket = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/websocket.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/websocket.js"(exports2, module2) {
     "use strict";
     var EventEmitter = require("events");
     var https = require("https");
@@ -3304,9 +3304,9 @@ var require_websocket = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/stream.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/stream.js
 var require_stream = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/stream.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/stream.js"(exports2, module2) {
     "use strict";
     var WebSocket2 = require_websocket();
     var { Duplex } = require("stream");
@@ -3402,9 +3402,9 @@ var require_stream = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/subprotocol.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/subprotocol.js
 var require_subprotocol = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/subprotocol.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/subprotocol.js"(exports2, module2) {
     "use strict";
     var { tokenChars } = require_validation();
     function parse(header) {
@@ -3447,9 +3447,9 @@ var require_subprotocol = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/ws/lib/websocket-server.js
+// ../../../../ladeira-abaixo/node_modules/ws/lib/websocket-server.js
 var require_websocket_server = __commonJS({
-  "../../../ladeira-abaixo/node_modules/ws/lib/websocket-server.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/ws/lib/websocket-server.js"(exports2, module2) {
     "use strict";
     var EventEmitter = require("events");
     var http = require("http");
@@ -3855,18 +3855,18 @@ var require_websocket_server = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/can-promise.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/can-promise.js
 var require_can_promise = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/can-promise.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/can-promise.js"(exports2, module2) {
     module2.exports = function() {
       return typeof Promise === "function" && Promise.prototype && Promise.prototype.then;
     };
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/utils.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/utils.js
 var require_utils = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/utils.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/utils.js"(exports2) {
     var toSJISFunction;
     var CODEWORDS_COUNT = [
       0,
@@ -3943,9 +3943,9 @@ var require_utils = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/error-correction-level.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/error-correction-level.js
 var require_error_correction_level = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/error-correction-level.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/error-correction-level.js"(exports2) {
     exports2.L = { bit: 1 };
     exports2.M = { bit: 0 };
     exports2.Q = { bit: 3 };
@@ -3988,9 +3988,9 @@ var require_error_correction_level = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/bit-buffer.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/bit-buffer.js
 var require_bit_buffer = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/bit-buffer.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/bit-buffer.js"(exports2, module2) {
     function BitBuffer() {
       this.buffer = [];
       this.length = 0;
@@ -4023,9 +4023,9 @@ var require_bit_buffer = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/bit-matrix.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/bit-matrix.js
 var require_bit_matrix = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/bit-matrix.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/bit-matrix.js"(exports2, module2) {
     function BitMatrix(size) {
       if (!size || size < 1) {
         throw new Error("BitMatrix size must be defined and greater than 0");
@@ -4052,9 +4052,9 @@ var require_bit_matrix = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/alignment-pattern.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/alignment-pattern.js
 var require_alignment_pattern = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/alignment-pattern.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/alignment-pattern.js"(exports2) {
     var getSymbolSize = require_utils().getSymbolSize;
     exports2.getRowColCoords = function getRowColCoords(version) {
       if (version === 1) return [];
@@ -4087,9 +4087,9 @@ var require_alignment_pattern = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/finder-pattern.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/finder-pattern.js
 var require_finder_pattern = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/finder-pattern.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/finder-pattern.js"(exports2) {
     var getSymbolSize = require_utils().getSymbolSize;
     var FINDER_PATTERN_SIZE = 7;
     exports2.getPositions = function getPositions(version) {
@@ -4106,9 +4106,9 @@ var require_finder_pattern = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/mask-pattern.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/mask-pattern.js
 var require_mask_pattern = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/mask-pattern.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/mask-pattern.js"(exports2) {
     exports2.Patterns = {
       PATTERN000: 0,
       PATTERN001: 1,
@@ -4248,9 +4248,9 @@ var require_mask_pattern = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/error-correction-code.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/error-correction-code.js
 var require_error_correction_code = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/error-correction-code.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/error-correction-code.js"(exports2) {
     var ECLevel = require_error_correction_level();
     var EC_BLOCKS_TABLE = [
       // L  M  Q  H
@@ -4609,9 +4609,9 @@ var require_error_correction_code = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/galois-field.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/galois-field.js
 var require_galois_field = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/galois-field.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/galois-field.js"(exports2) {
     var EXP_TABLE = new Uint8Array(512);
     var LOG_TABLE = new Uint8Array(256);
     (function initTables() {
@@ -4642,9 +4642,9 @@ var require_galois_field = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/polynomial.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/polynomial.js
 var require_polynomial = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/polynomial.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/polynomial.js"(exports2) {
     var GF = require_galois_field();
     exports2.mul = function mul(p1, p2) {
       const coeff = new Uint8Array(p1.length + p2.length - 1);
@@ -4678,9 +4678,9 @@ var require_polynomial = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/reed-solomon-encoder.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/reed-solomon-encoder.js
 var require_reed_solomon_encoder = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/reed-solomon-encoder.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/reed-solomon-encoder.js"(exports2, module2) {
     var Polynomial = require_polynomial();
     function ReedSolomonEncoder(degree) {
       this.genPoly = void 0;
@@ -4710,18 +4710,18 @@ var require_reed_solomon_encoder = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/version-check.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/version-check.js
 var require_version_check = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/version-check.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/version-check.js"(exports2) {
     exports2.isValid = function isValid(version) {
       return !isNaN(version) && version >= 1 && version <= 40;
     };
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/regex.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/regex.js
 var require_regex = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/regex.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/regex.js"(exports2) {
     var numeric = "[0-9]+";
     var alphanumeric = "[A-Z $%*+\\-./:]+";
     var kanji = "(?:[u3000-u303F]|[u3040-u309F]|[u30A0-u30FF]|[uFF00-uFFEF]|[u4E00-u9FAF]|[u2605-u2606]|[u2190-u2195]|u203B|[u2010u2015u2018u2019u2025u2026u201Cu201Du2225u2260]|[u0391-u0451]|[u00A7u00A8u00B1u00B4u00D7u00F7])+";
@@ -4747,9 +4747,9 @@ var require_regex = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/mode.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/mode.js
 var require_mode = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/mode.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/mode.js"(exports2) {
     var VersionCheck = require_version_check();
     var Regex = require_regex();
     exports2.NUMERIC = {
@@ -4828,9 +4828,9 @@ var require_mode = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/version.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/version.js
 var require_version = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/version.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/version.js"(exports2) {
     var Utils = require_utils();
     var ECCode = require_error_correction_code();
     var ECLevel = require_error_correction_level();
@@ -4923,9 +4923,9 @@ var require_version = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/format-info.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/format-info.js
 var require_format_info = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/format-info.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/format-info.js"(exports2) {
     var Utils = require_utils();
     var G15 = 1 << 10 | 1 << 8 | 1 << 5 | 1 << 4 | 1 << 2 | 1 << 1 | 1 << 0;
     var G15_MASK = 1 << 14 | 1 << 12 | 1 << 10 | 1 << 4 | 1 << 1;
@@ -4941,9 +4941,9 @@ var require_format_info = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/numeric-data.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/numeric-data.js
 var require_numeric_data = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/numeric-data.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/numeric-data.js"(exports2, module2) {
     var Mode = require_mode();
     function NumericData(data) {
       this.mode = Mode.NUMERIC;
@@ -4976,9 +4976,9 @@ var require_numeric_data = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/alphanumeric-data.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/alphanumeric-data.js
 var require_alphanumeric_data = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/alphanumeric-data.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/alphanumeric-data.js"(exports2, module2) {
     var Mode = require_mode();
     var ALPHA_NUM_CHARS = [
       "0",
@@ -5055,9 +5055,9 @@ var require_alphanumeric_data = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/byte-data.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/byte-data.js
 var require_byte_data = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/byte-data.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/byte-data.js"(exports2, module2) {
     var Mode = require_mode();
     function ByteData(data) {
       this.mode = Mode.BYTE;
@@ -5085,9 +5085,9 @@ var require_byte_data = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/kanji-data.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/kanji-data.js
 var require_kanji_data = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/kanji-data.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/kanji-data.js"(exports2, module2) {
     var Mode = require_mode();
     var Utils = require_utils();
     function KanjiData(data) {
@@ -5124,9 +5124,9 @@ var require_kanji_data = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/dijkstrajs/dijkstra.js
+// ../../../../ladeira-abaixo/node_modules/dijkstrajs/dijkstra.js
 var require_dijkstra = __commonJS({
-  "../../../ladeira-abaixo/node_modules/dijkstrajs/dijkstra.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/dijkstrajs/dijkstra.js"(exports2, module2) {
     "use strict";
     var dijkstra = {
       single_source_shortest_paths: function(graph, s, d) {
@@ -5225,9 +5225,9 @@ var require_dijkstra = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/segments.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/segments.js
 var require_segments = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/segments.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/segments.js"(exports2) {
     var Mode = require_mode();
     var NumericData = require_numeric_data();
     var AlphanumericData = require_alphanumeric_data();
@@ -5411,9 +5411,9 @@ var require_segments = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/core/qrcode.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/core/qrcode.js
 var require_qrcode = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/core/qrcode.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/core/qrcode.js"(exports2) {
     var Utils = require_utils();
     var ECLevel = require_error_correction_level();
     var BitBuffer = require_bit_buffer();
@@ -5672,9 +5672,9 @@ var require_qrcode = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/chunkstream.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/chunkstream.js
 var require_chunkstream = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/chunkstream.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/chunkstream.js"(exports2, module2) {
     "use strict";
     var util = require("util");
     var Stream = require("stream");
@@ -5810,9 +5810,9 @@ var require_chunkstream = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/interlace.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/interlace.js
 var require_interlace = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/interlace.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/interlace.js"(exports2) {
     "use strict";
     var imagePasses = [
       {
@@ -5893,9 +5893,9 @@ var require_interlace = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/paeth-predictor.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/paeth-predictor.js
 var require_paeth_predictor = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/paeth-predictor.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/paeth-predictor.js"(exports2, module2) {
     "use strict";
     module2.exports = function paethPredictor(left, above, upLeft) {
       let paeth = left + above - upLeft;
@@ -5913,9 +5913,9 @@ var require_paeth_predictor = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse.js
 var require_filter_parse = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse.js"(exports2, module2) {
     "use strict";
     var interlaceUtils = require_interlace();
     var paethPredictor = require_paeth_predictor();
@@ -6054,9 +6054,9 @@ var require_filter_parse = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse-async.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse-async.js
 var require_filter_parse_async = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse-async.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse-async.js"(exports2, module2) {
     "use strict";
     var util = require("util");
     var ChunkStream = require_chunkstream();
@@ -6080,9 +6080,9 @@ var require_filter_parse_async = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/constants.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/constants.js
 var require_constants2 = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/constants.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/constants.js"(exports2, module2) {
     "use strict";
     module2.exports = {
       PNG_SIGNATURE: [137, 80, 78, 71, 13, 10, 26, 10],
@@ -6115,9 +6115,9 @@ var require_constants2 = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/crc.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/crc.js
 var require_crc = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/crc.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/crc.js"(exports2, module2) {
     "use strict";
     var crcTable = [];
     (function() {
@@ -6155,9 +6155,9 @@ var require_crc = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/parser.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/parser.js
 var require_parser = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/parser.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/parser.js"(exports2, module2) {
     "use strict";
     var constants = require_constants2();
     var CrcCalculator = require_crc();
@@ -6376,9 +6376,9 @@ var require_parser = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/bitmapper.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/bitmapper.js
 var require_bitmapper = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/bitmapper.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/bitmapper.js"(exports2) {
     "use strict";
     var interlaceUtils = require_interlace();
     var pixelBppMapper = [
@@ -6624,9 +6624,9 @@ var require_bitmapper = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/format-normaliser.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/format-normaliser.js
 var require_format_normaliser = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/format-normaliser.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/format-normaliser.js"(exports2, module2) {
     "use strict";
     function dePalette(indata, outdata, width, height, palette) {
       let pxPos = 0;
@@ -6705,9 +6705,9 @@ var require_format_normaliser = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/parser-async.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/parser-async.js
 var require_parser_async = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/parser-async.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/parser-async.js"(exports2, module2) {
     "use strict";
     var util = require("util");
     var zlib2 = require("zlib");
@@ -6831,9 +6831,9 @@ var require_parser_async = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/bitpacker.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/bitpacker.js
 var require_bitpacker = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/bitpacker.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/bitpacker.js"(exports2, module2) {
     "use strict";
     var constants = require_constants2();
     module2.exports = function(dataIn, width, height, options) {
@@ -6981,9 +6981,9 @@ var require_bitpacker = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/filter-pack.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/filter-pack.js
 var require_filter_pack = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/filter-pack.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/filter-pack.js"(exports2, module2) {
     "use strict";
     var paethPredictor = require_paeth_predictor();
     function filterNone(pxData, pxPos, byteWidth, rawData, rawPos) {
@@ -7123,9 +7123,9 @@ var require_filter_pack = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/packer.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/packer.js
 var require_packer = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/packer.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/packer.js"(exports2, module2) {
     "use strict";
     var constants = require_constants2();
     var CrcStream = require_crc();
@@ -7223,9 +7223,9 @@ var require_packer = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/packer-async.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/packer-async.js
 var require_packer_async = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/packer-async.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/packer-async.js"(exports2, module2) {
     "use strict";
     var util = require("util");
     var Stream = require("stream");
@@ -7265,9 +7265,9 @@ var require_packer_async = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/sync-inflate.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/sync-inflate.js
 var require_sync_inflate = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/sync-inflate.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/sync-inflate.js"(exports2, module2) {
     "use strict";
     var assert = require("assert").ok;
     var zlib2 = require("zlib");
@@ -7402,9 +7402,9 @@ var require_sync_inflate = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/sync-reader.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/sync-reader.js
 var require_sync_reader = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/sync-reader.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/sync-reader.js"(exports2, module2) {
     "use strict";
     var SyncReader = module2.exports = function(buffer) {
       this._buffer = buffer;
@@ -7440,9 +7440,9 @@ var require_sync_reader = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse-sync.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse-sync.js
 var require_filter_parse_sync = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse-sync.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/filter-parse-sync.js"(exports2) {
     "use strict";
     var SyncReader = require_sync_reader();
     var Filter = require_filter_parse();
@@ -7464,9 +7464,9 @@ var require_filter_parse_sync = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/parser-sync.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/parser-sync.js
 var require_parser_sync = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/parser-sync.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/parser-sync.js"(exports2, module2) {
     "use strict";
     var hasSyncZlib = true;
     var zlib2 = require("zlib");
@@ -7555,9 +7555,9 @@ var require_parser_sync = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/packer-sync.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/packer-sync.js
 var require_packer_sync = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/packer-sync.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/packer-sync.js"(exports2, module2) {
     "use strict";
     var hasSyncZlib = true;
     var zlib2 = require("zlib");
@@ -7600,9 +7600,9 @@ var require_packer_sync = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/png-sync.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/png-sync.js
 var require_png_sync = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/png-sync.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/png-sync.js"(exports2) {
     "use strict";
     var parse = require_parser_sync();
     var pack = require_packer_sync();
@@ -7615,9 +7615,9 @@ var require_png_sync = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/pngjs/lib/png.js
+// ../../../../ladeira-abaixo/node_modules/pngjs/lib/png.js
 var require_png = __commonJS({
-  "../../../ladeira-abaixo/node_modules/pngjs/lib/png.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/pngjs/lib/png.js"(exports2) {
     "use strict";
     var util = require("util");
     var Stream = require("stream");
@@ -7752,9 +7752,9 @@ var require_png = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/utils.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/utils.js
 var require_utils2 = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/utils.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/utils.js"(exports2) {
     function hex2rgba(hex) {
       if (typeof hex === "number") {
         hex = hex.toString();
@@ -7832,9 +7832,9 @@ var require_utils2 = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/png.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/png.js
 var require_png2 = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/png.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/png.js"(exports2) {
     var fs2 = require("fs");
     var PNG = require_png().PNG;
     var Utils = require_utils2();
@@ -7899,9 +7899,9 @@ var require_png2 = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/utf8.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/utf8.js
 var require_utf8 = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/utf8.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/utf8.js"(exports2) {
     var Utils = require_utils2();
     var BLOCK_CHAR = {
       WW: " ",
@@ -7961,9 +7961,9 @@ var require_utf8 = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal/terminal.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal/terminal.js
 var require_terminal = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal/terminal.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal/terminal.js"(exports2) {
     exports2.render = function(qrData, options, cb) {
       const size = qrData.modules.size;
       const data = qrData.modules.data;
@@ -7989,9 +7989,9 @@ var require_terminal = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal/terminal-small.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal/terminal-small.js
 var require_terminal_small = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal/terminal-small.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal/terminal-small.js"(exports2) {
     var backgroundWhite = "\x1B[47m";
     var backgroundBlack = "\x1B[40m";
     var foregroundWhite = "\x1B[37m";
@@ -8048,9 +8048,9 @@ var require_terminal_small = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal.js
 var require_terminal2 = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/terminal.js"(exports2) {
     var big = require_terminal();
     var small = require_terminal_small();
     exports2.render = function(qrData, options, cb) {
@@ -8062,9 +8062,9 @@ var require_terminal2 = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/svg-tag.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/svg-tag.js
 var require_svg_tag = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/svg-tag.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/svg-tag.js"(exports2) {
     var Utils = require_utils2();
     function getColorAttrib(color, attrib) {
       const alpha = color.a / 255;
@@ -8120,9 +8120,9 @@ var require_svg_tag = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/svg.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/svg.js
 var require_svg = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/svg.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/svg.js"(exports2) {
     var svgTagRenderer = require_svg_tag();
     exports2.render = svgTagRenderer.render;
     exports2.renderToFile = function renderToFile(path2, qrData, options, cb) {
@@ -8138,9 +8138,9 @@ var require_svg = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/canvas.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/canvas.js
 var require_canvas = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/canvas.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/renderer/canvas.js"(exports2) {
     var Utils = require_utils2();
     function clearCanvas(ctx, canvas, size) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -8191,9 +8191,9 @@ var require_canvas = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/browser.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/browser.js
 var require_browser = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/browser.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/browser.js"(exports2) {
     var canPromise = require_can_promise();
     var QRCode2 = require_qrcode();
     var CanvasRenderer = require_canvas();
@@ -8261,9 +8261,9 @@ var require_browser = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/server.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/server.js
 var require_server = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/server.js"(exports2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/server.js"(exports2) {
     var canPromise = require_can_promise();
     var QRCode2 = require_qrcode();
     var PngRenderer = require_png2();
@@ -8381,9 +8381,9 @@ var require_server = __commonJS({
   }
 });
 
-// ../../../ladeira-abaixo/node_modules/qrcode/lib/index.js
+// ../../../../ladeira-abaixo/node_modules/qrcode/lib/index.js
 var require_lib = __commonJS({
-  "../../../ladeira-abaixo/node_modules/qrcode/lib/index.js"(exports2, module2) {
+  "../../../../ladeira-abaixo/node_modules/qrcode/lib/index.js"(exports2, module2) {
     module2.exports = require_server();
   }
 });
@@ -8401,7 +8401,7 @@ var import_path = __toESM(require("path"));
 var import_zlib = __toESM(require("zlib"));
 var import_crypto = __toESM(require("crypto"));
 
-// ../../../ladeira-abaixo/node_modules/ws/wrapper.mjs
+// ../../../../ladeira-abaixo/node_modules/ws/wrapper.mjs
 var import_stream = __toESM(require_stream(), 1);
 var import_extension = __toESM(require_extension(), 1);
 var import_permessage_deflate = __toESM(require_permessage_deflate(), 1);

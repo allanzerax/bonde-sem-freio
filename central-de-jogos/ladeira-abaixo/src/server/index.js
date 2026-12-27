@@ -1,5 +1,5 @@
 // Servidor do Ladeira Abaixo: arquivos estáticos + salas por WebSocket.
-// Roda dentro do servidor do Bonde (../server.js), tudo sob /ladeira. Só repassa mensagens. Quem simula a corrida é a página da TV.
+// Roda dentro da Central de Jogos (server.js da raiz), tudo sob /ladeira. Só repassa mensagens. Quem simula a corrida é a página da TV.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

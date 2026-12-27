@@ -1,6 +1,6 @@
 // Os três níveis de acabamento (completo, médio, econômico) têm de desenhar os karts opacos, com 1 e com 4 telas. node test/visual.js [pastaDasFotos]
 const {chromium}=require('playwright'),{spawn}=require('child_process'),path=require('path');const O=process.argv[2];
-(async()=>{const srv=spawn('node',[path.join(__dirname,'../../server.js')],{env:{...process.env,PORT:'3459'}});await new Promise(r=>setTimeout(r,800));let fail=0;const ok=(n,c,x='')=>{console.log(c?'OK  ':'FALHA',n,x);if(!c)fail++};
+(async()=>{const srv=spawn('node',[path.join(__dirname,'../../../server.js')],{env:{...process.env,PORT:'3459'}});await new Promise(r=>setTimeout(r,800));let fail=0;const ok=(n,c,x='')=>{console.log(c?'OK  ':'FALHA',n,x);if(!c)fail++};
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 try{await Promise.all([1,4].map(async N=>{const p=await b.newPage({viewport:{width:800,height:450}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/WebGL|shader/i.test(m.text()))errs.push(m.text().slice(0,300))});
 await p.goto('http://localhost:3459/ladeira/?q=2&s=1');await p.waitForFunction(()=>window.__game&&__game.S);

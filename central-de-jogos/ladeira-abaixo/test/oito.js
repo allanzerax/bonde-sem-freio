@@ -1,6 +1,6 @@
 // 8 celulares (WS) + 9º recusado, corrida inteira com tela 4x2, teclado e áudio
 const {chromium}=require('playwright'),{spawn}=require('child_process'),path=require('path'),WS=require('ws');const O=process.argv[2]||__dirname,wait=t=>new Promise(r=>setTimeout(r,t));
-(async()=>{const srv=spawn('node',[path.join(__dirname,'../../server.js')],{env:{...process.env,PORT:'3458'}});await wait(800);let fail=0;const ok=(n,c,x='')=>{console.log(c?'OK  ':'FALHA',n,x);if(!c)fail++},errs=[];
+(async()=>{const srv=spawn('node',[path.join(__dirname,'../../../server.js')],{env:{...process.env,PORT:'3458'}});await wait(800);let fail=0;const ok=(n,c,x='')=>{console.log(c?'OK  ':'FALHA',n,x);if(!c)fail++},errs=[];
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});
 try{const tv=await b.newPage({viewport:{width:1280,height:720}});tv.on('pageerror',e=>errs.push(e.stack.slice(0,300)));await tv.goto('http://localhost:3458/ladeira/?q=0&s=1');await tv.waitForFunction(()=>window.__game&&__game.S);
 const code=await tv.waitForFunction(()=>{const m=document.body.innerText.match(/\/j\/([A-Z]{4})/);return m&&m[1]}).then(h=>h.jsonValue());
