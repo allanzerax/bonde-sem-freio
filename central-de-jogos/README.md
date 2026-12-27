@@ -4,10 +4,10 @@ Cada jogo tem a sua pasta. Para mexer em um, basta dizer o nome dele.
 
 | Jogo | Pasta | Endereço | Pessoas | Situação |
 |---|---|---|---|---|
-| **Bonde Sem Freio** (cartas) | `bonde-sem-freio/` | `/bonde` | 3 a 12 | No ar |
+| **Bonde Sem Freio** (cartas) | `bonde-sem-freio/` | `/bonde` | 3 a 12 | Fora do menu (não apagar: o menu e o servidor usam arquivos da pasta) |
 | **Ladeira Abaixo** (corrida de kart) | `ladeira-abaixo/` | `/ladeira` | 1 a 8 | No ar |
 | **Treta na Estrada** (briga em cima dos caminhões) | `treta-na-estrada/` | `/treta` | 1 a 10 | No ar |
-| **Futebol Molenga** (futebol com pancada, em dois times) | `futebol-molenga/` | `/futebol` | 1 a 10 | Em teste |
+| **Futebol Molenga** (futebol com pancada, em dois times) | `futebol-molenga/` | `/futebol` | 1 a 10 | No ar |
 
 `menu/` é a tela inicial, onde se escolhe o jogo.
 
