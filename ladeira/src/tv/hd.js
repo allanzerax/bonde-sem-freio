@@ -15,11 +15,11 @@ export async function loadHD(id) {
 }
 function material(cape) {
   const m = new THREE.MeshPhysicalMaterial({ roughness: .5, metalness: 0, clearcoat: 1, clearcoatRoughness: .1, envMapIntensity: 1, side: THREE.FrontSide });
-  const u = m.userData.u = { uT: { value: 0 }, uV: { value: 0 }, uInv: { value: 0 }, uDark: { value: 0 }, uFlash: { value: 0 } };
+  const u = m.userData.u = { uT: { value: 0 }, uV: { value: 0 }, uInv: { value: 0 }, uDark: { value: 0 }, uFlash: { value: 0 }, uCor: { value: new THREE.Color(0, 0, 0) }, uTom: { value: 0 } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cor,fin; varying vec4 vC,vF; varying vec3 vO; uniform float uT,uV;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vC=cor; vF=fin; vO=position;` + (cape ? 'float k=max(0.,-position.z); transformed.y+=(sin(uT*11.-k*9.+position.x*3.)*.075+sin(uT*17.-k*14.)*.025)*k*(.35+uV) - (1.-uV)*k*.1; transformed.x+=sin(uT*7.-k*6.)*.07*k;' : ''));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC,vF; varying vec3 vO; uniform float uT,uInv,uDark,uFlash;').replace('#include <color_fragment>', 'diffuseColor.rgb=pow(vC.rgb,vec3(2.2)); float ao=vC.a;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC,vF; varying vec3 vO; uniform float uT,uInv,uDark,uFlash,uTom; uniform vec3 uCor;').replace('#include <color_fragment>', 'vec3 cB=pow(vC.rgb,vec3(2.2)); float vd=smoothstep(.02,.1,cB.g-max(cB.r,cB.b))*uTom; diffuseColor.rgb=mix(cB,uCor*min(1.6,cB.g*4.2),vd); float ao=vC.a;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vF.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vF.y;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=(1.-step(.35,vF.x))*(1.-vF.y);')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; clearcoatSpecularIndirect*=ao; reflectedLight.directDiffuse*=mix(.55,1.,ao);
@@ -30,9 +30,11 @@ function material(cape) {
 }
 class Mola { constructor(k, c) { this.k = k; this.c = c; this.x = this.v = 0; } passo(a, dt) { this.v += ((a - this.x) * this.k - this.v * this.c) * dt; this.x += this.v * dt; return this.x; } }
 let chao, chaoM;
-export function createHD(id) {
-  const G = M[id], mat = material(false), cap = material(true), group = new THREE.Group(), body = new THREE.Group(), chassi = new THREE.Group(); group.add(body); body.add(chassi);
-  const mk = (n, par, at, mt = mat) => { const o = new THREE.Mesh(G[n], mt); o.castShadow = o.receiveShadow = true; o.position.set(...at); par.add(o); return o; };
+// cor: tinge só as partes verdes do modelo, para diferenciar os pilotos
+export function createHD(id, cor) {
+  const G = M[id], G2 = M[id + '-leve'], mat = material(false), cap = material(true), partes = [], group = new THREE.Group(), body = new THREE.Group(), chassi = new THREE.Group(); group.add(body); body.add(chassi);
+  const mk = (n, par, at, mt = mat) => { const o = new THREE.Mesh(G[n], mt); o.castShadow = o.receiveShadow = true; o.position.set(...at); par.add(o); if (G2) partes.push([o, G[n], G2[n]]); return o; }; let perto = true;
+  if (cor) for (const m of [mat, cap]) { m.userData.u.uCor.value.set(cor); m.userData.u.uTom.value = 1; }
   const ch = new THREE.Mesh(chao || (chao = new THREE.PlaneGeometry(2.5, 3.5).rotateX(-Math.PI / 2)), chaoM || (chaoM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ vec2 q=abs(v); float a=smoothstep(1.,.35,length(pow(q,vec2(2.4)))); gl_FragColor=vec4(.02,.03,.07,a*.62); }' }))); chao.userData.keep = true; ch.position.y = .035; ch.renderOrder = 1; group.add(ch); // contato com o chão
   mk('carro', chassi, [0, 0, 0]); const tor = mk('tor', chassi, [0, .52, -.22]), rel = (x, y, z) => [x, y - .52, z + .22];
   const vol = new THREE.Group(); vol.position.set(0, .76, .34); vol.rotation.x = -.95; chassi.add(vol); const vg = new THREE.Group(); vol.add(vg); const v0 = mk('vol', vg, [0, 0, 0]); v0.rotation.x = .95;
@@ -56,19 +58,20 @@ export function createHD(id) {
     inv = ef(inv, st.invincible ? 1 : 0, 8, dt); dark = ef(dark, st.dark ? 1 : 0, 6, dt); for (const m of [mat, cap]) { const u = m.userData.u; u.uT.value = t; u.uV.value = Math.min(1, sN); u.uInv.value = inv * .75; u.uDark.value = dark; u.uFlash.value = flash; }
   }
   update(.016, { speed: 0, speedN: 0, steer: 0, drift: 0, boost: 0, vy: 0 });
-  return { group, body, update, detail(v) { olho.visible = olho.visible && v; }, dispose() { mat.dispose(); cap.dispose(); group.removeFromParent(); } };
+  return { group, body, update, detail(v, D) { const p = D === undefined || D < 11; if (p !== perto) { perto = p; for (const q of partes) q[0].geometry = p ? q[1] : q[2]; } }, dispose() { mat.dispose(); cap.dispose(); group.removeFromParent(); } };
 }
 // ---------- cenário ----------
-export function hdStage(renderer, scene, world) {
+export function hdStage(renderer, scene, world, sombra = true) {
   const E = world.envLight, S = new THREE.Scene(), v = c => ({ value: new THREE.Color(c) }), d = world.sunDir.clone().normalize();
   S.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: v(E.sky), b: v(E.ground), c: v(E.sun), d: { value: d } }, vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: 'uniform vec3 a,b,c,d; varying vec3 p; void main(){ vec3 n=normalize(p); float s=max(dot(n,d),0.); vec3 k=mix(b*.55,mix(vec3(1.),a,.6)*1.05,smoothstep(-.12,.08,n.y)); k=mix(k,a*a*.75,smoothstep(.1,.95,n.y)); k+=c*(pow(s,6.)*.9+pow(s,60.)*9.); gl_FragColor=vec4(k,1.); }' })));
   scene.traverse(o => { if (o.isMesh && o.name === 'solid|far') o.material.envMapIntensity = .62; });
   const g = new THREE.PMREMGenerator(renderer), env = g.fromScene(S, .01); scene.environment = env.texture; g.dispose();
+  if (!sombra) { renderer.shadowMap.enabled = false; world.sun.castShadow = false; return { sombra, follow() {}, dispose() { env.dispose(); } }; }
   const sun = world.sun; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 120, far: 290 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.00012; sun.shadow.normalBias = .02; sun.shadow.radius = 2.5;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const c = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), f = new THREE.Vector3(); X.crossVectors(up, d).normalize(); Y.crossVectors(d, X); const px = 68 / 2048;
-  return { follow(cam) { cam.getWorldDirection(f); f.y = 0; f.normalize(); c.copy(cam.position).addScaledVector(f, 24); const a = Math.round(c.dot(X) / px) * px - c.dot(X), b = Math.round(c.dot(Y) / px) * px - c.dot(Y); c.addScaledVector(X, a).addScaledVector(Y, b); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(d, 200); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); }, dispose() { env.dispose(); } };
+  return { sombra, follow(cam) { cam.getWorldDirection(f); f.y = 0; f.normalize(); c.copy(cam.position).addScaledVector(f, 24); const a = Math.round(c.dot(X) / px) * px - c.dot(X), b = Math.round(c.dot(Y) / px) * px - c.dot(Y); c.addScaledVector(X, a).addScaledVector(Y, b); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(d, 200); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); }, dispose() { env.dispose(); } };
 }
 // grão e variação de cor por posição no mundo: tira a cara de plástico liso
 export const GRAO = `float hN(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }

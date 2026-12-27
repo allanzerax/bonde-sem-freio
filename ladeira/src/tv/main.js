@@ -45,7 +45,7 @@ function buildStage(id, entrants, opts) {
   const vis = race.racers.map(r => { const m = createRacer(r.char, { color: r.color, quality: rq }); const g = new THREE.Group(); g.add(m.group); scene.add(g);
     const bubble = createBubble(); bubble.visible = false; g.add(bubble); return { r, m, g, bubble, tilt: new THREE.Quaternion(), tag: r.pid ? nameTag(r, scene) : null }; });
   const boxes = race.boxes.map((b, i) => { const o = createItemBox(lite ? 0 : 2); o.position.set(b.x, b.y - 1, b.z); scene.add(o); return { b, o, k: 1, off: i * .7 }; });
-  const hd = wq === 2 ? hdStage(renderer, scene, world) : null; if (!hd) renderer.shadowMap.enabled = false; else if (!world.hdL) { world.hdL = 1; world.group.traverse(o => { if (o.isHemisphereLight) o.intensity *= .5; }); }
+  const hd = quality === 2 ? hdStage(renderer, scene, world, wq === 2) : null; if (!hd) renderer.shadowMap.enabled = false; else if (wq === 2 && !world.hdL) { world.hdL = 1; world.group.traverse(o => { if (o.isHemisphereLight) o.intensity *= .5; }); }
   S = { hd, id, wq, scene, track, world, race, fx, vis, boxes, ents: new Map(), pool: {}, cams: [], t: 0 };
   warmUp();
 }
@@ -128,7 +128,7 @@ function render(dt) {
   for (const c of cams) { setVP(rt, ...c.px); setSC(rt, ...c.px); renderer.setScissorTest(multi); if (rt) rt.scissorTest = multi; renderer.setRenderTarget(rt); S.fx.setHeight(c.px[3]);
     for (const v of S.vis) if (v.tag) { const D = VEC.copy(v.tag.position).distanceTo(c.cam.position), k = clamp(D / 16, .3, 1.5); v.tag.visible = !c.show && v.r !== c.r && D > 5 && D < 70; v.tag.scale.set(3 * k, .94 * k, 1); }
     const cp = c.cam.position, far = c.show ? 160 : cams.length > 4 ? 48 : cams.length > 1 ? 75 : 130, fb = lite ? Math.min(70, far * .8) : far * .8; // corte por distância, por câmera
-    for (const v of S.vis) { const D = Math.hypot(v.r.x - cp.x, v.r.z - cp.z); v.g.visible = v.r === c.r || D < far; v.m.detail(D < (cams.length > 2 ? 18 : 34)); }
+    for (const v of S.vis) { const D = Math.hypot(v.r.x - cp.x, v.r.z - cp.z); v.g.visible = v.r === c.r || D < far; v.m.detail(D < (cams.length > 2 ? 18 : 34), Math.hypot(D, v.r.y - cp.y)); }
     const spd = c.show || !c.r || c.r.done ? 0 : c.r.boostT > 0 || c.r.frevo > 0 ? .55 : clamp((Math.abs(c.r.v) - 29) * .04, 0, .2); c.ln = dampf(c.ln || 0, spd, 9, dt); S.fx.setLines(c.ln, S.t, c.cam.aspect);
     for (const q of S.boxes) q.o.visible = q.k > .02 && Math.hypot(q.b.x - cp.x, q.b.z - cp.z) < fb;
     if (S.world.group.userData.onCamera) S.world.group.userData.onCamera(c.cam);
@@ -261,8 +261,8 @@ function adapt(raw) {
   if (usePost) usePost = false; else if (i >= 0 && LV[i] >= floor) resH = LV[i]; else if (!cap30) { cap30 = true; resH = isTV ? 900 : 1080; } else if (cur > 600) resH = 600; else return;
   memo[bucket()] = { h: resH, c: cap30 }; try { localStorage.setItem(KEY, JSON.stringify(memo)); } catch (e) {} G.skip = .8; resize();
 }
-let lab = null; function label() { if (!lab) { lab = document.createElement('div'); lab.style.cssText = 'position:absolute;left:10px;bottom:4px;z-index:50;font:700 13px Arial;color:#fff;opacity:.6;pointer-events:none'; document.body.appendChild(lab); } const t = `v2 · ${H}p · ${cap30 ? 'alvo 30' : 'alvo 60'} · ${G.fps || '--'} qps`; if (lab.textContent !== t) lab.textContent = t; lab.style.display = phase === 'race' && !Q.has('info') ? 'none' : ''; }
+let lab = null; function label() { if (!lab) { lab = document.createElement('div'); lab.style.cssText = 'position:absolute;left:10px;bottom:4px;z-index:50;font:700 13px Arial;color:#fff;opacity:.6;pointer-events:none'; document.body.appendChild(lab); } const t = `teste novo · ${H}p · ${cap30 ? 'alvo 30' : 'alvo 60'} · ${G.fps || '--'} qps`; if (lab.textContent !== t) lab.textContent = t; lab.style.display = 'block'; }
 
-const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); };
+const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); if (quality === 2) Promise.all([loadHD('marmita-leve'), loadHD('marmita')]).then(() => { if (phase === 'lobby') demo(); }).catch(e => console.error(e)); };
 if (document.fonts && document.fonts.load) document.fonts.load('40px Lilita').then(boot, boot); setTimeout(boot, 2500); // placas 3D usam a fonte
 window.__game = { loadHD, get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

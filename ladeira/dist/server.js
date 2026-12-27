@@ -8433,7 +8433,7 @@ var MIME = {
   ".json": "application/json",
   ".webmanifest": "application/manifest+json"
 };
-var GZ = /* @__PURE__ */ new Set([".html", ".js", ".css", ".svg", ".json", ".webmanifest"]);
+var GZ = /* @__PURE__ */ new Set([".bin", ".html", ".js", ".css", ".svg", ".json", ".webmanifest"]);
 var cache = /* @__PURE__ */ new Map();
 function load(file) {
   let st;
@@ -8460,6 +8460,7 @@ function load(file) {
 }
 function resolveUrl(p) {
   if (p === "/") return import_path.default.join(ROOT, "public", "tv.html");
+  if (p === "/teste") return import_path.default.join(ROOT, "public", "teste.html");
   if (/^\/j(\/[A-Za-z]{0,8})?\/?$/.test(p)) return import_path.default.join(ROOT, "public", "celular.html");
   if (p.includes("\0") || /(^|\/)\./.test(p)) return null;
   if (p === "/dist/server.js" || p === "/server.js") return null;

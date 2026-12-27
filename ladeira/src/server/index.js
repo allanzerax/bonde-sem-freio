@@ -17,7 +17,7 @@ const BASE = '/ladeira', port = +process.env.PORT || 3000;
 /* ---------- HTTP ---------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
-const GZ = new Set(['.html', '.js', '.css', '.svg', '.json', '.webmanifest']);
+const GZ = new Set(['.bin', '.html', '.js', '.css', '.svg', '.json', '.webmanifest']);
 const cache = new Map();
 
 function load(file) {
@@ -33,6 +33,7 @@ function load(file) {
 }
 function resolveUrl(p) {
   if (p === '/') return path.join(ROOT, 'public', 'tv.html');
+  if (p === '/teste') return path.join(ROOT, 'public', 'teste.html');
   if (/^\/j(\/[A-Za-z]{0,8})?\/?$/.test(p)) return path.join(ROOT, 'public', 'celular.html');
   if (p.includes('\0') || /(^|\/)\./.test(p)) return null;
   if (p === '/dist/server.js' || p === '/server.js') return null;
