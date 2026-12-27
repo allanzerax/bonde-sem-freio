@@ -1,6 +1,7 @@
 // Os 8 personagens. Cada função devolve peças (Part) em torno de pivôs.
 // Espaços: kart = raiz; tor = quadril (seat); head = pescoço (neck, relativo ao quadril); s1/s2 = peças com balanço.
 import { Part } from './kit.js';
+import { jurandir } from './jurandir.js';
 const W1 = '#c98d52', W2 = '#b67a42', W3 = '#d9a368', WD = '#8a5a30', ROPE = '#e9d6a6', STEEL = '#cfd8e2', DK = '#2b2530';
 
 export function wheels(q, x, hub) { // par no mesmo eixo X: gira como uma malha só
@@ -66,6 +67,7 @@ const P = q => new Part(q);
 const smile = (p, c, y, z, w = .1, r = .016) => p.tor(c, [0,y,z], w, r, { r: [.25,0,Math.PI], arc: Math.PI, seg: 10, sr: 4 });
 
 export const DEFS = {
+  jurandir,
   // ---------- DONA CAPI ----------
   capi(q) {
     const F = '#b9794a', F2 = '#8f5834', k = P(q), t = P(q), h = P(q), a = P(q), b = P(q);

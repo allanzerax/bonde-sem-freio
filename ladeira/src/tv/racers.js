@@ -1,4 +1,4 @@
-import { Group, Mesh, Object3D, Color, SphereGeometry, ShaderMaterial, DoubleSide } from 'three';
+import { Group, Mesh, Object3D, Color, SphereGeometry, PlaneGeometry, CanvasTexture, MeshBasicMaterial, ShaderMaterial, DoubleSide, SRGBColorSpace } from 'three';
 import { vinyl } from './racers/kit.js';
 export { setLite, setLight } from './racers/kit.js';
 import { DEFS, wheels, steerPart, arm, eyes } from './racers/chars.js';
@@ -7,10 +7,10 @@ import { buildItem, buildBox } from './racers/items.js';
 const cache = {};
 function model(id, q) {
   const key = id + q; if (cache[key]) return cache[key];
-  const d = DEFS[id](q), ey = eyes(q, d.eyes), G = {};
+  const d = DEFS[id](q), ey = d.olhos || eyes(q, d.eyes), G = {};
   for (const k of ['kart','tor','head','s1','s2']) G[k] = d[k].build();
-  G.fw = wheels(q, .63, d.hub).build(); G.rw = wheels(q, .7, d.hub).build(); G.steer = steerPart(q, d.grip).build();
-  G.armL = arm(q, 1, d.arm).build(); G.armR = arm(q, -1, d.arm).build();
+  G.fw = wheels(q, .63, d.hub).build(); G.rw = wheels(q, .7, d.hub).build(); G.steer = (d.eixo ? d.eixo() : steerPart(q, d.grip)).build();
+  G.armL = (d.espelho ? d.espelho(1) : arm(q, 1, d.arm)).build(); G.armR = (d.espelho ? d.espelho(-1) : arm(q, -1, d.arm)).build(); if (d.capo) G.capo = d.capo.build();
   for (const k in ey) G['e_' + k] = ey[k].build();
   return cache[key] = { d, G };
 }
@@ -28,6 +28,7 @@ export function createRacer(charId, { quality = 2 } = {}) {
   const s1 = mesh(G.s1, par[d.s1In], d.s1At), s2 = mesh(G.s2, par[d.s2In], d.s2At);
   const aL = mesh(G.armL, tor, [d.sh[0], d.sh[1], d.sh[2]]), aR = mesh(G.armR, tor, [-d.sh[0], d.sh[1], d.sh[2]]);
   const eye = mesh(G.e_open, head, [0, d.eyes.y, d.eyes.z]); eye.castShadow = false;
+  const capo = d.capo ? mesh(G.capo, tor, d.capoAt) : null; if (d.faixa) tor.add(faixa(d.faixa)); let mala = 0, solto = 0, murcha = 0;
   let held = null, heldId = null;
   const roll = new Spring(130, 13), pitch = new Spring(150, 13), yaw = new Spring(90, 14), sq = new Spring(320, 15), hy = new Spring(110, 15), look = new Spring(60, 12);
   const a1x = new Spring(130, 7), a1z = new Spring(130, 7), a2x = new Spring(90, 6), a2z = new Spring(90, 6), arms = new Spring(130, 16), sadS = new Spring(40, 12);
@@ -76,14 +77,24 @@ export function createRacer(charId, { quality = 2 } = {}) {
     if (d.hat && win) { s1.position.y += .06 + wv*.04; s1.rotation.z += wv*.12; }
     s2.rotation.set(cl(a2x.x*k2[0]*.6), cl(a2z.x*k2[1]*.7), cl(-a2z.x*k2[2]*.5)); if (d.s2In === 'kart') s2.position.y = d.s2At[1] + Math.sin(t*9)*.008*(1+sN) + clamp(Math.abs(sq.v)*.02, 0, .12) + hop*.2;
     if (d.wag) s2.rotation.z += Math.sin(t*(win ? 26 : 9 + 8*happy))*(lose ? .05 : .42 + (win ? .25 : 0)); if (d.tail) { s2.rotation.z += Math.sin(t*2.1)*.22; s2.rotation.x += Math.sin(t*1.6)*.1; }
+    if (d.carro) carro(dt, st, spin, win, lose, sN, dr);
     // olhos
     blink -= dt; if (blink < -.11) blink = 1.4 + Math.random()*3.6;
-    const g = spin || st.event === 'hit' ? 'x' : win || happy > .3 ? 'happy' : blink < 0 || lose ? 'closed' : 'open'; if (eye.geometry !== G['e_'+g]) eye.geometry = G['e_'+g];
+    const g = spin || st.event === 'hit' ? 'x' : win || happy > .3 ? 'happy' : blink < 0 || lose ? 'closed' : d.carro && dr ? 'wink' : 'open'; if (eye.geometry !== G['e_'+g]) eye.geometry = G['e_'+g];
     const big = st.dark || st.air ? 1.14 : 1; eye.scale.set(big, big, 1); 
     // item na garupa
     if (heldId !== (st.item || null)) { if (held) { body.remove(held); held = null; } heldId = st.item || null; if (heldId && quality > 0) { held = createItemModel(heldId); held.scale.setScalar(.01); body.add(held); } }
     if (held) { const s = held.scale.x + (.5 - held.scale.x)*Math.min(1, dt*10); held.scale.setScalar(s); held.position.set(-.62, 1.2 + Math.sin(t*3)*.05, -.72); held.rotation.y = t*1.6; }
     inv += ((st.invincible ? 1 : 0) - inv)*Math.min(1, dt*8); dark += ((st.dark ? 1 : 0) - dark)*Math.min(1, dt*6); U.uT.value = t; U.uInv.value = inv*.75; U.uDark.value = dark; U.uFlash.value = flash;
+  }
+  function carro(dt, st, spin, win, lose, sN, dr) { // lataria no lugar do corpo: mala, capô, para-choque e suspensão
+    const e = (a, b, k) => a + (b - a) * (1 - Math.exp(-k * dt)), pulo = win ? Math.abs(Math.sin(t*6.5)) : 0;
+    mala = e(mala, st.boost > .05 ? 1 : win ? .55 + pulo*.4 : 0, st.boost > .05 ? 16 : 7); solto = e(solto, spin ? 1 : 0, spin ? 14 : 2.2); murcha = e(murcha, lose ? 1 : 0, 4);
+    const grave = mala > .2 ? Math.sin(t*38)*.012*mala : 0;
+    tor.rotation.set(-pitch.x*.35 + (win ? Math.sin(t*6.5)*.07 : 0) + murcha*.03, -hy.x*.06, roll.x*.9 + (win ? Math.sin(t*3.25)*.09 : 0) + dr*.05); tor.position.y = d.seat[1] + pulo*.13 + (st.air ? .07 : 0) - murcha*.075 + grave; tor.scale.set(1 + murcha*.03 - sq.x*.1, 1 - murcha*.13 + sq.x*.35 + Math.sin(t*2.4)*.006, 1);
+    head.position.set(...d.neck); head.rotation.set(0, 0, 0); s1.position.set(...d.s1At); s1.rotation.set(mala*1.75 + grave*3, 0, 0);
+    capo.rotation.x = -(solto*(.75 + Math.sin(t*30)*.12*spin) + (st.air ? .1 : 0) + Math.max(0, Math.sin(t*31))*.012*sN); s2.position.set(...d.s2At); s2.rotation.set(0, 0, -solto*.42 + Math.sin(t*17)*.07*solto + Math.sin(t*29)*.006*sN);
+    aL.rotation.set(0, 0, Math.sin(t*27)*.03*sN + (win ? pulo*.5 : 0) - murcha*.5 - sq.x); aR.rotation.set(0, 0, -Math.sin(t*25)*.03*sN - (win ? pulo*.5 : 0) + murcha*.5 + sq.x);
   }
   update(.016, N);
   const small = [eye, aL, aR, s2, steer]; let det = true;
@@ -91,6 +102,11 @@ export function createRacer(charId, { quality = 2 } = {}) {
   return { group, body, update, detail, dispose() { mat.dispose(); group.removeFromParent(); } };
 }
 
+const texF = {};
+function faixa(o) { // adesivo do vidro de trás
+  if (!texF[o.txt]) { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#1d1a28'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#19c9b4'; g.fillRect(0, 0, 512, 7); g.fillRect(0, 89, 512, 7); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '46px Lilita, "Arial Black", sans-serif'; g.fillText(o.txt, 256, 51, 480); const x = texF[o.txt] = new CanvasTexture(c); x.colorSpace = SRGBColorSpace; x.anisotropy = 4; }
+  const m = new Mesh(new PlaneGeometry(o.w, o.h), new MeshBasicMaterial({ map: texF[o.txt] })); m.rotation.set(-o.rx, Math.PI, 0, 'YXZ'); m.position.set(...o.at); return m;
+}
 export function createItemModel(id, quality = 2) {
   const g = itemGeo[id+quality] || (itemGeo[id+quality] = buildItem(id, quality)), o = new Object3D(), m = new Mesh(g, iMat()); m.castShadow = true; o.add(m); o.name = 'item-' + id;
   o.userData.update = t => {
