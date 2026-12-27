@@ -1,7 +1,7 @@
 // Modo caprichado (computador): modelos esculpidos, luz de ambiente, sombras reais e materiais físicos.
 import * as THREE from 'three';
 const M = {}, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ef = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-export const hdReady = id => !!M[id];
+export const hdReady = id => !!(M[id] || M[id + '-leve']);
 export async function loadHD(id) {
   if (M[id]) return; const b = await (await fetch('/ladeira/modelos/' + id + '.bin')).arrayBuffer(), L = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))), G = {}; let o = 4 + L;
   for (const [n, v, t] of H) {
@@ -23,6 +23,7 @@ function material(cape) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vF.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vF.y;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=(1.-step(.35,vF.x))*(1.-vF.y);')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; clearcoatSpecularIndirect*=ao; reflectedLight.directDiffuse*=mix(.55,1.,ao);
+        if(vF.x>.985) totalEmissiveRadiance+=diffuseColor.rgb*.9;
         float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); reflectedLight.indirectDiffuse+=vF.w*ao*diffuseColor.rgb*vec3(.34,.12,.07)*(.35+fr)+vF.z*fr*.22*diffuseColor.rgb*ao;`)
       .replace('#include <opaque_fragment>', `if(uInv>.01){ vec3 rb=.5+.5*cos(uT*7.+vViewPosition.y*3.+vec3(0.,2.1,4.2)); outgoingLight=mix(outgoingLight,outgoingLight*.55+rb*(.35+fr),uInv); } outgoingLight*=1.-uDark*.72; outgoingLight+=uFlash;
         #include <opaque_fragment>`); };
@@ -32,14 +33,14 @@ class Mola { constructor(k, c) { this.k = k; this.c = c; this.x = this.v = 0; } 
 let chao, chaoM;
 // cor: tinge só as partes verdes do modelo, para diferenciar os pilotos
 export function createHD(id, cor) {
-  const G = M[id], G2 = M[id + '-leve'], mat = material(false), cap = material(true), partes = [], group = new THREE.Group(), body = new THREE.Group(), chassi = new THREE.Group(); group.add(body); body.add(chassi);
+  const V = id === 'marmita', G = M[id] || M[id + '-leve'], G2 = M[id] && M[id + '-leve'], mat = material(false), cap = material(true), partes = [], group = new THREE.Group(), body = new THREE.Group(), chassi = new THREE.Group(); group.add(body); body.add(chassi);
   const mk = (n, par, at, mt = mat) => { const o = new THREE.Mesh(G[n], mt); o.castShadow = o.receiveShadow = true; o.position.set(...at); par.add(o); if (G2) partes.push([o, G[n], G2[n]]); return o; }; let perto = true;
-  if (cor) for (const m of [mat, cap]) { m.userData.u.uCor.value.set(cor); m.userData.u.uTom.value = 1; }
+  if (cor && V) for (const m of [mat, cap]) { m.userData.u.uCor.value.set(cor); m.userData.u.uTom.value = 1; }
   const ch = new THREE.Mesh(chao || (chao = new THREE.PlaneGeometry(2.5, 3.5).rotateX(-Math.PI / 2)), chaoM || (chaoM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ vec2 q=abs(v); float a=smoothstep(1.,.35,length(pow(q,vec2(2.4)))); gl_FragColor=vec4(.02,.03,.07,a*.62); }' }))); chao.userData.keep = true; ch.position.y = .035; ch.renderOrder = 1; group.add(ch); // contato com o chão
   mk('carro', chassi, [0, 0, 0]); const tor = mk('tor', chassi, [0, .52, -.22]), rel = (x, y, z) => [x, y - .52, z + .22];
   const vol = new THREE.Group(); vol.position.set(0, .76, .34); vol.rotation.x = -.95; chassi.add(vol); const vg = new THREE.Group(); vol.add(vg); const v0 = mk('vol', vg, [0, 0, 0]); v0.rotation.x = .95;
-  const head = mk('head', tor, rel(0, 1.03, -.2)), olho = mk('olho', head, [0, 0, 0]), pisca = mk('pisca', head, [0, 0, 0]), aL = mk('aL', tor, rel(.215, .9, -.2)), aR = mk('aR', tor, rel(-.215, .9, -.2)), capa = mk('capa', tor, rel(0, .98, -.34), cap); capa.frustumCulled = false;
-  const W = [['rfL', .24, .76, .62], ['rfR', .24, .76, -.62], ['rtL', .31, -.7, 0], ['rtR', .31, -.7, 0]].map(([n, y, z, x]) => { const p = new THREE.Group(); p.position.set(x, y, z); body.add(p); const o = mk(n, p, [0, 0, 0]), g = new THREE.Group(); p.add(g); g.add(o); o.position.x = -x; return { p, g, r: y, f: n[1] === 'f' }; });
+  const head = mk('head', tor, rel(0, 1.03, -.2)), olho = mk('olho', head, [0, 0, 0]), pisca = mk('pisca', head, [0, 0, 0]), aL = mk('aL', tor, rel(.215, .9, -.2)), aR = mk('aR', tor, rel(-.215, .9, -.2)), capa = G.capa && mk('capa', tor, rel(0, .98, -.34), cap); if (capa) capa.frustumCulled = false; const [fy, fz, ry, fx] = V ? [.24, .76, .31, .62] : [.28, .66, .33, .61];
+  const W = [['rfL', fy, fz, fx], ['rfR', fy, fz, -fx], ['rtL', ry, -.7, 0], ['rtR', ry, -.7, 0]].map(([n, y, z, x]) => { const p = new THREE.Group(); p.position.set(x, y, z); body.add(p); const o = mk(n, p, [0, 0, 0]), g = new THREE.Group(); p.add(g); g.add(o); o.position.x = -x; return { p, g, r: y, f: n[1] === 'f' }; });
   const roll = new Mola(120, 12), pitch = new Mola(140, 13), yaw = new Mola(90, 14), corpo = new Mola(70, 9), susp = new Mola(260, 16), bra = new Mola(120, 14);
   let t = Math.random() * 9, wh = 0, blink = 2, lsp = 0, lvy = 0, inv = 0, dark = 0, flash = 0, thr = 0;
   function update(dt, st) {

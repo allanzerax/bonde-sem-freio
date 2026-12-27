@@ -62,7 +62,7 @@ def curva(pts, n=14):
     from scipy.interpolate import CubicSpline
     pts = A(pts); t = np.linspace(0, 1, len(pts)); return CubicSpline(t, pts)(np.linspace(0, 1, n))
 # acabamento: (rugosidade, metal, tecido, pele)
-FIN = dict(pele=(.6,0,0,1), pano=(.82,0,1,0), couro=(.5,0,.25,0), tinta=(.28,0,0,0), metal=(.24,1,0,0), borr=(.78,0,0,0), cabelo=(.55,0,.0,0), fosco=(.65,0,0,0), brilho=(.12,0,0,0))
+FIN = dict(pele=(.6,0,0,1), pano=(.82,0,1,0), couro=(.5,0,.25,0), tinta=(.28,0,0,0), metal=(.24,1,0,0), borr=(.78,0,0,0), cabelo=(.55,0,.0,0), fosco=(.65,0,0,0), brilho=(.12,0,0,0), luz=(1,0,0,0))
 hx = lambda c: A([int(c[i:i+2],16) for i in (1,3,5)])
 class Cena:
     def __init__(s): s.p = []; s.solid = []; s.piv = {}
@@ -102,7 +102,7 @@ class Cena:
                     for i in range(3): np.add.at(N, T[:,i], fn)
                     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
             c = q['cor']; C = np.tile(hx(c), (len(V),1)) if isinstance(c, str) else c(V)
-            ao = s.oclusao(V, N); ao = .72 + .28*ao if q['part'] == 'olho' else ao; M = np.tile(A(q['fin'])*255, (len(V),1)); o = out.setdefault(q['part'], [[],[],[],[],[],0])
+            ao = s.oclusao(V, N); ao = .72 + .28*ao if q['part'] == 'olho' or q['fin'] == FIN['brilho'] else .42 + .58*ao if q['fin'][3] else ao; M = np.tile(A(q['fin'])*255, (len(V),1)); o = out.setdefault(q['part'], [[],[],[],[],[],0])
             o[0].append(V - A(s.piv.get(q['part'],(0,0,0)))); o[1].append(N); o[2].append(np.c_[C, ao*255]); o[3].append(M); o[4].append(T + o[5]); o[5] += len(V)
         return out
 def grava(out, arq):  # json de tamanhos + posições int16 (1/8000), normais int8, cor+ao, acabamento, índices

@@ -5,7 +5,7 @@ import { DEFS, wheels, steerPart, arm, eyes } from './racers/chars.js';
 import { createHD, hdReady } from './hd.js';
 import { buildItem, buildBox } from './racers/items.js';
 
-import { CHARS } from '../shared/constants.js';
+import { CHARS, EM_3D } from '../shared/constants.js';
 
 const VELHOS = Object.keys(DEFS), cache = {}; // piloto ainda sem modelo próprio usa um dos antigos
 function model(id, q) {
@@ -23,7 +23,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = 0; this.v = 0; } step(t, dt) { this.v += ((t - this.x)*this.k - this.v*this.c)*dt; this.x += this.v*dt; return this.x; } }
 
 export function createRacer(charId, { quality = 2, color } = {}) {
-  if (hdReady('marmita')) return createHD('marmita', color); // teste: todos no modelo novo, cada um com sua cor
+  const hd = EM_3D.includes(charId) ? charId : EM_3D[Math.max(0, CHARS.findIndex(c => c.id === charId)) % EM_3D.length]; if (hdReady(hd)) return createHD(hd, color); // sem modelo próprio ainda: empresta um pronto
   const { d, G } = model(charId, quality), mat = vinyl(), U = mat.userData.u;
   const group = new Group(), body = new Group(), mesh = (g, par, at) => { const m = new Mesh(g, mat); m.castShadow = quality > 1; if (at) m.position.set(...at); par.add(m); return m; };
   group.add(body); group.name = 'racer-' + charId;

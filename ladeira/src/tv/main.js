@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHARS, TRACKS, PCOLORS, RACERS, MAX_PLAYERS, LAPS } from '../shared/constants.js';
+import { CHARS, EM_3D, TRACKS, PCOLORS, RACERS, MAX_PLAYERS, LAPS } from '../shared/constants.js';
 import { Track } from './track.js';
 import { Race } from './sim.js';
 import { FX, Post } from './fx.js';
@@ -263,6 +263,6 @@ function adapt(raw) {
 }
 let lab = null; function label() { if (!lab) { lab = document.createElement('div'); lab.style.cssText = 'position:absolute;left:10px;bottom:4px;z-index:50;font:700 13px Arial;color:#fff;opacity:.6;pointer-events:none'; document.body.appendChild(lab); } const t = `teste novo · ${H}p · ${cap30 ? 'alvo 30' : 'alvo 60'} · ${G.fps || '--'} qps`; if (lab.textContent !== t) lab.textContent = t; lab.style.display = 'block'; }
 
-const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); if (quality === 2) Promise.all([loadHD('marmita-leve'), loadHD('marmita')]).then(() => { if (phase === 'lobby') demo(); }).catch(e => console.error(e)); };
+const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); if (quality === 2) Promise.all(EM_3D.flatMap(i => [loadHD(i + '-leve'), loadHD(i)])).then(() => { if (phase === 'lobby') demo(); }).catch(e => console.error(e)); };
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('40px Lilita'), document.fonts.load('800 40px Mont'), document.fonts.load('italic 800 40px Mont')]).then(boot, boot); setTimeout(boot, 2500); // placas 3D usam a fonte
 window.__game = { loadHD, get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

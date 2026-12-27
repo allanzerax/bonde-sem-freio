@@ -4,8 +4,8 @@ export const MAX_PLAYERS = 8, RACERS = 8, LAPS = 3;
 // stats 1..5
 // Elenco (retratos em public/pilotos: <id>.webp cartão, <id>-r.webp rosto)
 export const CHARS = [
-  { id:'nico', name:'Nico Nitro', desc:'Acelera primeiro, pergunta depois', color:'#e61b2b', stats:{vel:4,ace:4,cur:3,peso:2} },
-  { id:'lara', name:'Duda Volts', desc:'DJ que só corre no grave', color:'#ffb423', stats:{vel:3,ace:5,cur:3,peso:2} },
+  { id:'turbo', name:'Turbo', desc:'O piloto destemido', color:'#e61b2b', stats:{vel:4,ace:4,cur:3,peso:2} },
+  { id:'volt', name:'Volt', desc:'Ágil, ativa e sempre competitiva', color:'#ffb423', stats:{vel:3,ace:5,cur:3,peso:2} },
   { id:'bipe', name:'Bipe', desc:'Robô gentil, péssimo de freio', color:'#2985ea', stats:{vel:3,ace:3,cur:5,peso:2} },
   { id:'maximo', name:'Super Valdir', desc:'Herói de meio período', color:'#e8203c', stats:{vel:5,ace:2,cur:2,peso:4} },
   { id:'aurora', name:'Princesa Pitanga', desc:'Trocou o trono pelo volante', color:'#a144e5', stats:{vel:3,ace:4,cur:4,peso:2} },
@@ -25,6 +25,7 @@ export const CHARS = [
   { id:'miau', name:'Miau', desc:'Ao vivo para três seguidores', color:'#fe4dc0', stats:{vel:3,ace:4,cur:5,peso:1} },
   { id:'trovao', name:'El Trovão', desc:'Campeão de queda livre', color:'#10b2be', stats:{vel:5,ace:2,cur:1,peso:5} },
 ];
+export const EM_3D = ['turbo', 'volt']; // modelos prontos em public/modelos
 export const retrato = (id, rosto) => '/ladeira/pilotos/' + id + (rosto ? '-r' : '') + '.webp';
 export const ITEMS = {
   cafe:    { name:'Cafezinho',        desc:'Um gole de turbo' },
