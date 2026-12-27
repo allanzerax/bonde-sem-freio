@@ -7,6 +7,7 @@ export const DRIFT_T = [0.75, 1.7, 3.0], DRIFT_BOOST = [0, 0.7, 1.25, 2.0];
 export const NITRO = { enche: 5.2, dura: 2.6 }; // carga de derrapagem para encher a barra; segundos de nitro
 // conta-giros da largada: segurar sobe, soltar desce; no verde quando sai o "Desce!" = turbo. Quem tem mais arrancada tem verde maior
 export const GIRO = { sobe: 0.72, desce: 0.85 }, verde = ace => { const w = 0.08 + 0.032 * ace; return [0.74 - w / 2, 0.74 + w / 2]; };
+export const ABERTURA = 6.5; // segundos de câmera antes do 3, 2, 1 (o acelerador já responde)
 const SOLTO = 6.5; // m/s perdidos por segundo sem acelerar (do máximo até parar leva uns 4 s)
 // peso de cada item por faixa: líder, meio, fundo
 const ODDS = {
@@ -32,7 +33,7 @@ export class Race {
     for (const s of track.boxes) { const hw = track.at(s).hw, n = hw > 8 ? 6 : 5;
       for (let j = 0; j < n; j++) { const p = track.at(s, (j - (n - 1) / 2) * (hw * 1.6 / (n - 1))); this.boxes.push({ x: p.x, y: p.y + 1.0, z: p.z, on: true, t: 0 }); } }
   }
-  start() { this.phase = 'count'; this.clock = 0; this.cd = 4; }
+  start(abre = ABERTURA) { this.phase = 'count'; this.clock = -abre; this.cd = 4; }
   step(dt) {
     dt = Math.min(dt, 0.1); const n = Math.max(1, Math.ceil(dt / 0.0175));
     for (const r of this.racers) r.event = null;
@@ -42,7 +43,7 @@ export class Race {
     this.clock += dt;
     if (this.phase === 'count') {
       const c = Math.max(0, 3 - Math.floor(this.clock));
-      if (c !== this.cd) { this.cd = c; this.on('count', null, c);
+      if (this.clock >= 0 && c !== this.cd) { this.cd = c; this.on('count', null, c);
         if (c === 0) { this.phase = 'race'; for (const r of this.racers) this._launch(r); } }
     }
     const go = this.phase === 'race';

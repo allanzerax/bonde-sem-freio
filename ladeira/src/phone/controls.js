@@ -37,7 +37,7 @@ export function createControls(root, link) {
     <div class="pad ni"><i></i><span>Nitro</span></div>
     <div class="flash"></div><div class="cd f hide"><span></span><small>Olhe a tela: segure ACELERAR e pare o ponteiro no verde</small></div>
     <div class="over done hide"><div class="p f"></div><h2>Chegou!</h2><div>Olhe a tela: o resultado sai já.</div></div>
-    <div class="over turn hide"><svg viewBox="0 0 92 92"><rect x="24" y="6" width="44" height="80" rx="10" fill="#ffc72c" stroke="#fff" stroke-width="5"/><circle cx="46" cy="75" r="4" fill="#1a1033"/></svg><h2>Vire o celular</h2><div>Segure deitado, com as duas mãos.</div></div>
+    <div class="over turn hide"><svg viewBox="0 0 92 92"><rect x="24" y="6" width="44" height="80" rx="10" fill="#ffc72c" stroke="#fff" stroke-width="5"/><circle cx="46" cy="75" r="4" fill="#1a1033"/></svg><div><h2>Vire o celular</h2>Segure com as duas mãos.</div></div>
   </div>`;
   const $ = s => root.querySelector(s), race = $('.race'), knob = $('.knob'), rail = $('.rail'), steerEl = $('.steer'), how = $('.how');
   const elP = $('.pl'), elL = $('.lp'), elT = $('.tilt'), it = $('.it'), dr = $('.dr'), br = $('.br'), ac = $('.ac'), ni = $('.ni'), flash = $('.flash'), cd = $('.cd'), done = $('.done'), turn = $('.turn');
@@ -131,7 +131,7 @@ export function createControls(root, link) {
     if (h.uses !== o.uses || h.roll !== o.roll || h.item !== o.item) { us.textContent = h.uses; us.classList.toggle('hide', !(h.item && !h.roll && h.uses > 1)); }
     if (h.nt !== o.nt) ni.style.setProperty('--n', h.nt || 0);
     if (h.nt !== o.nt || h.on !== o.on) { ni.classList.toggle('ok', h.nt >= 1 && !h.on); ni.classList.toggle('on', !!h.on); }
-    if (h.cd !== o.cd) { cd.classList.toggle('hide', !(h.cd > 0)); cd.firstChild.textContent = h.cd || ''; }
+    if (h.cd !== o.cd) { cd.classList.toggle('hide', !(h.cd >= 0 && h.cd !== null && h.cd !== undefined) || (h.cd === 0 && o.cd > 0)); cd.firstChild.textContent = h.cd || ''; }
     if (h.done !== o.done) { done.classList.toggle('hide', !h.done); }
     if (h.done) done.firstChild.textContent = `${+h.place || ''}º`;
   }

@@ -150,6 +150,7 @@ export function createUI(root) {
     once(s, 'dark', !!h.dark, v => { o.dk.style.opacity = v ? 1 : 0; });
     once(s, 'done', !!h.done, v => { o.dn.innerHTML = v ? '<b>Chegou!</b>' : ''; });
   }
+  function abre(nome, seg) { if (ctn) ctn.innerHTML = `<div class="ab" style="animation-duration:${seg * .62}s"><b>${esc(nome)}</b><span>${R0.laps} voltas · Já pode acelerar!</span></div>`; }
   function count(n) { if (!ctn) return; ctn.innerHTML = n === null || n === undefined ? '' : n > 0 ? `<div class="sg"><b>${n}</b></div>` : '<div class="go">Desce!</div>'; }
   function toast(pid, text, kind) { const o = V[pid]; if (!o) return; clearTimeout(o.tt); o.ts.className = 'ts ' + (kind || ''); o.ts.innerHTML = `<b>${esc(text)}</b>`; o.tt = setTimeout(() => { o.ts.innerHTML = ''; }, 1750); }
   function final(pid) { const o = V[pid]; if (!o) return; o.fl.innerHTML = '<b>Última volta!</b>'; setTimeout(() => { o.fl.innerHTML = ''; }, 2450); }
@@ -164,5 +165,5 @@ export function createUI(root) {
     const rb = el('div', 'rb'), a = clickable(el('div', 'btn', 'Correr de novo'), () => emit('again')), b = clickable(el('div', 'btn alt', 'Trocar pista'), () => emit('lobby')); b.style.cssText = 'font-size:2.8rem;line-height:7rem'; rb.appendChild(a); rb.appendChild(b); Rs.appendChild(rb); focusables([a, b], 0);
   }
   window.addEventListener('resize', resize); resize();
-  return { lobby, race, hud, minimap, count, toast, final, results, hideAll() { show(null); focusables([], 0); }, on(e, f) { (H[e] = H[e] || []).push(f); } };
+  return { lobby, race, abre, hud, minimap, count, toast, final, results, hideAll() { show(null); focusables([], 0); }, on(e, f) { (H[e] = H[e] || []).push(f); } };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHARS, EM_3D, TRACKS, PCOLORS, RACERS, MAX_PLAYERS, LAPS } from '../shared/constants.js';
 import { Track } from './track.js';
-import { Race, NITRO } from './sim.js';
+import { Race, NITRO, ABERTURA } from './sim.js';
 import { FX } from './fx.js';
 import { Post, reflexo, semReflexo } from './visual.js';
 import { createRacer, createItemModel, createItemBox, createBubble, setLite, setLight } from './racers.js';
@@ -103,11 +103,20 @@ function camFollow(c, dt) {
   const bz = r.boostT > 0 || r.frevo > 0; c.fov = dampf(c.fov, (cam.aspect < 1.1 ? 74 : 64) + Math.abs(r.v) * .22 + (bz ? 13 : 0), 5, dt); cam.fov = c.fov;
   const pt = S.hd ? .84 : 1; let d = 6.1 * portrait * pt, h = 2.95 * portrait * pt, yaw = c.yaw, look = 5;
   if (r.done && phase !== 'lobby') { c.orbit = Math.min(1, c.orbit + dt * .5); const e = c.orbit * c.orbit * (3 - 2 * c.orbit); yaw += e * Math.PI * .86; h -= e * .9; look *= 1 - e; }
-  if (S.race.phase === 'count') { const e = clamp(1 - S.race.clock / 2.6, 0, 1), k = e * e * (3 - 2 * e); yaw += k * 2.4; d += k * 5; h += k * 3.5; look *= 1 - k; }
   const sh = c.shake * c.shake * .5, j = () => (Math.random() - .5) * sh;
   cam.position.set(r.x - Math.sin(yaw) * d + j(), c.y + h - c.sl * 4 + j(), r.z - Math.cos(yaw) * d + j());
   cam.lookAt(r.x + Math.sin(yaw) * look, c.y + 1.25 + c.sl * look, r.z + Math.cos(yaw) * look);
+  if (S.race.phase === 'count' && S.race.clock < 0) abertura(c, r, d, h, look);
   cam.rotateZ(clamp(-r.steer * .025 * clamp(r.v / 20, 0, 1) - r.drift * .02, -.06, .06));
+}
+// abertura: vem da pista em direção ao grid, dá meia-volta no piloto e para atrás dele antes do 3, 2, 1
+const suave = x => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
+function abertura(c, r, d, h, look) {
+  const t = 1 + S.race.clock / ABERTURA, cam = c.cam, vem = suave(t / .5), gira = suave((t - .34) / .62), L = S.track.length;
+  const a = c.yaw + Math.PI * (1 - gira), D = 4.7 + (d - 4.7) * gira + Math.sin(gira * Math.PI) * 1.6, alto = 2.7 + (h - 2.7) * gira + Math.sin(gira * Math.PI) * 1.2, ox = r.x - Math.sin(a) * D, oy = c.y + alto - c.sl * 4 * gira, oz = r.z - Math.cos(a) * D; // volta em torno do piloto
+  const longe = 81 * (1 - vem) + 4.7, q = S.track.at(r.s + longe / L, r.lat * vem), py = q.y + 2.7 + 11 * Math.pow(1 - vem, .7); // aproximação por cima da pista
+  const k = suave((t - .3) / .2); cam.position.set(q.x + (ox - q.x) * k, py + (oy - py) * k, q.z + (oz - q.z) * k);
+  const lk = look * gira; cam.lookAt(r.x + Math.sin(c.yaw) * lk, c.y + 1.25 + c.sl * lk, r.z + Math.cos(c.yaw) * lk);
 }
 function camShow(c, dt) { // lobby/resultado: passeio cinematográfico
   c.t = (c.t || 0) + dt; if (!c.shot || c.t > c.len) { c.t = 0; c.len = 7; c.shot = ((c.shot || 0) % 4) + 1; const L = S.race.racers; c.r = L[Math.floor(Math.random() * L.length)]; c.p = null; }
@@ -215,7 +224,7 @@ function startRace() {
   const cams = []; P.forEach((p, i) => { p.racing = S.race.racers.find(r => r.pid === p.pid); p.in.i = p.in.i || 0; p.racing.in = p.in; p.racing.pi = p.in.i; p.in.x = p.in.x || 0; p.racing.px = p.in.x; cams.push({ r: p.racing, vp: lay[i] }); });
   if (P.length === 3 || P.length === 5 || P.length === 7) cams.push({ vp: layout(P.length + 1)[P.length], show: true }); setCams(cams);
   ui.race({ views: P.map((p, i) => ({ pid: p.pid, name: p.name, color: p.color, char: p.char, x: lay[i][0], y: lay[i][1], w: lay[i][2], h: lay[i][3] })), track: S.track, laps: LAPS });
-  audio.finalLap(false); audio.music(trackId); pushState(); S.race.start(); S.endT = null; S.slow = 0; applyPace();
+  audio.finalLap(false); audio.music(trackId); pushState(); S.race.start(); ui.abre((TRACKS.find(t => t.id === trackId) || {}).name || '', ABERTURA); S.endT = null; S.slow = 0; applyPace();
 }
 function finishRace() {
   const R = S.race; R._places(); let last = R.time; const list = R.order.map((r, i) => { const est = r.done ? r.time : (last = Math.max(last + .4, R.time + (R.laps - r.prog) * S.track.length / 25)); const pts = PTS[i] || 0, key = r.pid || r.id; points.set(key, (points.get(key) || 0) + pts);
@@ -264,7 +273,7 @@ function tick(dt) {
       if (slot < 8) audio.engine(slot++, r.done ? null : { speedN: R.phase === 'count' ? r.rev * .5 : Math.abs(r.v) / 28, drift: !!r.drift, boost: r.boostT > 0, air: r.air, off: r.off, level: r.level, throttle: r.in.b || r.spinT || !(r.in.a || r.in.d) ? 0 : clamp(1.15 - r.v / r.top, 0, 1), slope: r.slope || 0 });
       if (r.idle > 1.6 && R.phase === 'race' && Math.abs(r.v) < 4 && !r.aiTake && !(p.dicaT > R.time - 4 && p.dicaT <= R.time)) { p.dicaT = R.time; ui.toast(p.pid, p.pid === 'kb' ? 'SEGURE A SETA PARA CIMA' : 'SEGURE O ACELERADOR', 'item'); }
       if (r.place !== p.lastPlace) { if (p.lastPlace && R.time > 4 && !r.done && players.size <= 2) audio.sfx(r.place < p.lastPlace ? 'place_up' : 'place_down', { vol: .5 }); p.lastPlace = r.place; }
-      if (send) { const j = JSON.stringify(h); if (j !== p.lastHud || (p.hudN = (p.hudN || 0) + 1) > 15) { p.lastHud = j; p.hudN = 0; net.send(p.pid, { k: 'hud', ...h, cd: R.phase === 'count' ? R.cd : null }); } } }
+      if (send) { const j = JSON.stringify(h); if (j !== p.lastHud || (p.hudN = (p.hudN || 0) + 1) > 15) { p.lastHud = j; p.hudN = 0; net.send(p.pid, { k: 'hud', ...h, cd: R.phase === 'count' ? (R.clock < 0 ? 0 : R.cd) : null }); } } }
     if (send) ui.minimap(R.racers.map(r => ({ x: r.x, z: r.z, color: r.color, char: r.char, human: !!r.pid })));
     if (all && R.phase === 'race') { S.endT = (S.endT || 0) + dt; if (S.endT > 4.5) finishRace(); }
     else if (R.finishers >= 1 && R.racers.some(r => r.pid && r.done)) { S.slow += dt; if (S.slow > 45) finishRace(); }

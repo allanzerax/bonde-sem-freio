@@ -135,9 +135,11 @@ h1,h2,.f{font-family:Mont,sans-serif;font-weight:800;line-height:1.05}
 .flash{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;opacity:0}
 .flash.go{animation:fl .42s ease-out}
 @keyframes fl{0%{opacity:.8}100%{opacity:0}}
-.cd{position:absolute;top:0;left:var(--l);width:48%;bottom:0;background:rgba(26,16,51,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:calc(var(--sh)*.44);color:var(--sun);text-shadow:0 8px 0 var(--ink),0 0 24px var(--ink)}
+.cd{position:absolute;top:0;left:var(--l);width:48%;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:calc(var(--sh)*.4);color:var(--sun);text-shadow:0 8px 0 var(--ink),0 0 24px var(--ink)}
 .cd small{max-width:230px;text-align:center;margin-top:4px;font:800 18px/1.2 Mont;color:#fff;text-shadow:0 2px 0 var(--ink);background:var(--ink);border-radius:12px;padding:6px 14px}
 .over{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(26,16,51,.93);padding:20px}
+.turn{pointer-events:none;top:14px;bottom:auto;left:50%;right:auto;width:250px;margin-left:-125px;flex-direction:row;text-align:left;border-radius:16px;padding:8px 14px;border:3px solid var(--sun);z-index:3}
+.turn svg{width:38px!important;height:38px!important;margin:0 10px 0 0!important}.turn h2{font-size:17px!important;margin:0!important}.turn div{font-size:12px}
 .over .p{font-size:calc(var(--sh)*.36);color:var(--sun)}
 .over h2{font-size:30px;margin-bottom:6px}
 .over svg{width:92px;height:92px;margin-bottom:14px;animation:tip 1.5s ease-in-out infinite}
