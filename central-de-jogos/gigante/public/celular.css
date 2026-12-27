@@ -28,3 +28,4 @@ input:focus{outline:0;border-color:#ffc72c}.cod{text-transform:uppercase;letter-
 .b-s{background:#ff3b4d;color:#fff;right:calc(var(--u)*26 + var(--d));bottom:calc(var(--u)*176)}.b-a{background:#ffc72c;right:calc(var(--u)*164 + var(--d));bottom:calc(var(--u)*98)}.b-p{background:#7ccf1c;right:calc(var(--u)*26 + var(--d));bottom:calc(var(--u)*28)}
 .ct .ms{position:absolute;left:0;right:0;top:44%;text-align:center;font:italic 800 24px/1.2 Mont;color:#ffc72c;text-transform:uppercase;pointer-events:none;text-shadow:0 3px 0 #1a1033;padding:0 20px}.ct.fora .bt,.ct.fora .an{opacity:.18}.ct.dor{background:#ff3b4d}
 .bt.some{display:none}.ct[data-p=gigante]{background:radial-gradient(circle at 25% 60%,#7a2a10,#2a0d1c 70%)}.ct .ms{font-size:20px;top:30%}
+.ct.zz .an{animation:zz .5s infinite alternate ease-in-out}@keyframes zz{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
