@@ -1,0 +1,13 @@
+// Som: batidas e torcida geradas na hora; música e vinhetas vêm do kart.
+import { createAudio } from '../../ladeira-abaixo/src/tv/audio.js';
+export function criaSom() {
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), kart = createAudio({ ctx }), out = ctx.createGain(); out.gain.value = .85; out.connect(ctx.destination); const R = ctx.sampleRate, ru = ctx.createBuffer(1, R * 2, R), d = ru.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const ok = () => ctx.state === 'running', G = (v, to = out) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
+  const nota = (f, dur, v, tipo = 'sine', cai = 1) => { const t = ctx.currentTime, o = ctx.createOscillator(), g = G(0); o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * cai, t + dur); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g); o.start(t); o.stop(t + dur + .02); };
+  const chiado = (f, q, dur, v, tipo = 'bandpass') => { const t = ctx.currentTime, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = G(0); s.buffer = ru; b.type = tipo; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(b); b.connect(g); s.start(t, Math.random()); s.stop(t + dur + .02); };
+  let mur = null; const torcida = () => { if (mur) return; const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(); s.buffer = ru; s.loop = true; b.type = 'bandpass'; b.frequency.value = 620; b.Q.value = .7; mur = G(.0); s.connect(b); b.connect(mur); s.start(); mur.gain.setTargetAtTime(.022, ctx.currentTime, 1); };
+  return { kart, destrava() { kart.unlock(); }, musica(n) { kart.music(n); }, vinheta(n, o) { kart.sfx(n, o); },
+    raquete(p) { if (!ok()) return; const v = .3 + p * .5; nota(1050 + p * 260, .07, v * .55, 'triangle', .72); nota(430, .09, v * .5, 'sine', .6); chiado(2600, .8, .035, v * .8); }, mesa() { if (!ok()) return; nota(1480, .05, .26, 'triangle', .85); nota(760, .07, .24, 'sine', .8); chiado(3400, 1, .02, .3); },
+    rede() { if (ok()) chiado(700, .8, .16, .4); }, vento(p) { if (ok()) chiado(900 + p * 900, 1.6, .2, .12 + p * .25); }, cortada() { if (!ok()) return; nota(150, .28, .8, 'sine', .4); chiado(1800, .5, .3, .5); },
+    vibra(v, dur = 1.6) { if (!ok()) return; torcida(); const t = ctx.currentTime, g = mur.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.03 + v * .3, t, .07); g.setTargetAtTime(.022, t + dur * .45, dur * .4); }, get pronto() { return ok(); } };
+}
