@@ -8414,7 +8414,7 @@ var import_websocket_server = __toESM(require_websocket_server(), 1);
 // ../ladeira-abaixo/src/server/index.js
 var import_qrcode = __toESM(require_lib());
 var ROOT = import_fs.default.existsSync(import_path.default.join(__dirname, "..", "public")) ? import_path.default.join(__dirname, "..") : import_path.default.join(__dirname, "..", "..");
-var MAX_PLAYERS = 8;
+var MAX_PLAYERS = 10;
 var MAX_ROOMS = 500;
 var GRACE_PHONE = +process.env.GRACE_PHONE || 25e3;
 var GRACE_TV = +process.env.GRACE_TV || 18e4;
@@ -8588,7 +8588,7 @@ function join(ws, m) {
   } else {
     let pid = 1;
     while (r.players.has(pid)) pid++;
-    if (pid > MAX_PLAYERS) return send(ws, { t: "err", code: "cheia", msg: "A sala j\xE1 tem 8 pessoas." });
+    if (pid > MAX_PLAYERS) return send(ws, { t: "err", code: "cheia", msg: "A sala j\xE1 tem 10 pessoas." });
     p = { pid, token, name: cleanName(m.name), ws: null, timer: null };
     r.players.set(pid, p);
   }

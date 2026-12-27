@@ -2,7 +2,7 @@
 process.chdir(__dirname);
 const path=require('path'),fs=require('fs'),K=path.join(__dirname,'../ladeira-abaixo'),es=require(K+'/node_modules/esbuild');
 const troca={
-  'src/server/index.js':s=>s.replace("BASE = '/ladeira'","BASE = '/treta'"),
+  'src/server/index.js':s=>{const n=s.replace("BASE = '/ladeira'","BASE = '/treta'").replace('MAX_PLAYERS = 8','MAX_PLAYERS = 10').replace('A sala já tem 8 pessoas','A sala já tem 10 pessoas');if(!/MAX_PLAYERS = 10/.test(n)||!/10 pessoas/.test(n))throw new Error('o limite de pessoas do kart mudou de lugar');return n},
   'src/tv/net.js':s=>s.replace("'/ladeira/ws'","'/treta/ws'").replace(/'la_(code|secret)'/g,"'tr_$1'"),
   'src/phone/link.js':s=>s.replace("'/ladeira/ws'","'/treta/ws'"),
   'src/tv/hd.js':s=>s+'\nexport { M as MODELOS, material, vazio, Mola };\n',

@@ -6,7 +6,7 @@ Cada jogo tem a sua pasta. Para mexer em um, basta dizer o nome dele.
 |---|---|---|---|---|
 | **Bonde Sem Freio** (cartas) | `bonde-sem-freio/` | `/bonde` | 3 a 12 | No ar |
 | **Ladeira Abaixo** (corrida de kart) | `ladeira-abaixo/` | `/ladeira` | 1 a 8 | No ar |
-| **Treta na Estrada** (briga em cima dos caminhões) | `treta-na-estrada/` | `/treta` | 1 a 8 | Em teste |
+| **Treta na Estrada** (briga em cima dos caminhões) | `treta-na-estrada/` | `/treta` | 1 a 10 | Em teste |
 
 `menu/` é a tela inicial, onde se escolhe o jogo.
 
