@@ -5,10 +5,12 @@ import { DEFS, wheels, steerPart, arm, eyes } from './racers/chars.js';
 import { createHD, hdReady } from './hd.js';
 import { buildItem, buildBox } from './racers/items.js';
 
-const cache = {};
+import { CHARS } from '../shared/constants.js';
+
+const VELHOS = Object.keys(DEFS), cache = {}; // piloto ainda sem modelo próprio usa um dos antigos
 function model(id, q) {
   const key = id + q; if (cache[key]) return cache[key];
-  const d = DEFS[id](q), ey = d.olhos || eyes(q, d.eyes), G = {};
+  const d = (DEFS[id] || DEFS[VELHOS[CHARS.findIndex(c => c.id === id) % VELHOS.length]])(q), ey = d.olhos || eyes(q, d.eyes), G = {};
   for (const k of ['kart','tor','head','s1','s2']) G[k] = d[k].build();
   G.fw = wheels(q, .63, d.hub).build(); G.rw = wheels(q, .7, d.hub).build(); G.steer = (d.eixo ? d.eixo() : steerPart(q, d.grip)).build();
   G.armL = (d.espelho ? d.espelho(1) : arm(q, 1, d.arm)).build(); G.armR = (d.espelho ? d.espelho(-1) : arm(q, -1, d.arm)).build(); if (d.capo) G.capo = d.capo.build();

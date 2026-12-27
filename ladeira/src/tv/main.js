@@ -63,7 +63,7 @@ function disposeStage(keep) {
   renderer.renderLists.dispose(); S = null;
 }
 function nameTag(r, scene) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 80; const g = c.getContext('2d'); g.font = '44px Lilita, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80; const g = c.getContext('2d'); g.font = '800 36px Mont, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1b1530'; g.strokeText(r.name.slice(0, 10), 128, 34); g.fillStyle = r.color; g.fillText(r.name.slice(0, 10), 128, 34); g.beginPath(); g.moveTo(116, 62); g.lineTo(140, 62); g.lineTo(128, 76); g.fill();
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, transparent: true, fog: false })); s.scale.set(3, .94, 1); s.renderOrder = 20; scene.add(s); return s;
 }
@@ -213,7 +213,7 @@ function finishRace() {
     return { place: i + 1, name: r.name, char: r.char, time: est, human: !!r.pid, pid: r.pid || null, color: r.color, points: points.get(key), gain: pts }; });
   results = list; phase = 'results'; for (let i = 0; i < 8; i++) audio.engine(i, null); S.cams = []; setCams([{ vp: [0, 0, 1, 1], show: true }]); ui.hideAll(); ui.results({ list, track: trackId }); audio.finalLap(false); audio.music('results'); for (const p of players.values()) p.ready = false; pushState();
 }
-const wait = document.createElement('div'); wait.style.cssText = 'position:absolute;left:0;right:0;top:42%;text-align:center;z-index:40;font:400 7vh Lilita,sans-serif;color:#fff;-webkit-text-stroke:.3vh #2a1243;display:none'; wait.textContent = 'Preparando a pista…'; document.body.appendChild(wait);
+const wait = document.createElement('div'); wait.style.cssText = 'position:absolute;left:0;right:0;top:42%;text-align:center;z-index:40;font:italic 800 6vh Mont,sans-serif;text-transform:uppercase;color:#ffc72c;text-shadow:0 .7vh 0 #1a1033;display:none'; wait.textContent = 'Preparando a pista…'; document.body.appendChild(wait);
 let asking = false; function askStart(next) { if (asking || phase === 'race') return; asking = true; ui.hideAll(); wait.style.display = 'block'; setTimeout(() => { asking = false; if (next) nextTrack(); startRace(); wait.style.display = 'none'; if (phase !== 'race') pushState(); }, 60); }
 ui.on('start', () => phase === 'results' ? askStart(true) : askStart()); ui.on('track', pickTrack); ui.on('again', () => { if (phase === 'results') askStart(true); }); ui.on('lobby', () => toLobby()); ui.on('click', () => audio.sfx('click')); ui.on('solo', () => { addPlayer('kb', 'Controle'); askStart(); });
 
@@ -222,7 +222,7 @@ const K = {}; const kbIn = () => { const p = players.get('kb'); if (!p) return; 
 addEventListener('keydown', e => { audio.unlock(); if (phase === 'race' && players.has('kb')) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (!e.repeat && (e.code === 'KeyX' || e.code === 'Enter' || e.code === 'ArrowUp')) players.get('kb').in.i++; } if (e.code === 'Escape' && phase !== 'lobby') { players.delete('kb'); toLobby(); } K[e.code] = 1; kbIn(); });
 addEventListener('keyup', e => { K[e.code] = 0; kbIn(); }); addEventListener('blur', () => { for (const k in K) K[k] = 0; kbIn(); }); addEventListener('pointerdown', () => audio.unlock());
 // a TV pode segurar o som até alguém apertar algo: avisa, e o primeiro OK só liga o som
-const mute = document.createElement('div'); mute.style.cssText = 'position:absolute;left:50%;top:2.2vh;transform:translateX(-50%);z-index:45;background:#ffcf33;color:#2a1243;border:.5vh solid #2a1243;border-radius:2vh;padding:1vh 3vh;font:400 3.4vh Lilita,sans-serif;display:none'; mute.textContent = 'Aperte OK no controle para ligar o som'; document.body.appendChild(mute);
+const mute = document.createElement('div'); mute.style.cssText = 'position:absolute;left:50%;top:2.2vh;transform:translateX(-50%);z-index:45;background:#1a1033;color:#ffc72c;border:.35vh solid #6a3fff;border-radius:1.6vh;padding:1.2vh 3vh;font:800 2.6vh Mont,sans-serif;display:none'; mute.textContent = 'Aperte OK no controle para ligar o som'; document.body.appendChild(mute);
 let muteOff = false; const checkMute = () => { if (audio.blocked && audio.tryUnlock) audio.tryUnlock(); mute.style.display = audio.blocked && !muteOff && phase !== 'race' ? 'block' : 'none'; };
 setInterval(checkMute, 1500);
 addEventListener('keydown', e => { if (mute.style.display === 'block' && (e.key === 'Enter' || e.keyCode === 13)) { muteOff = true; mute.style.display = 'none'; audio.unlock(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
@@ -264,5 +264,5 @@ function adapt(raw) {
 let lab = null; function label() { if (!lab) { lab = document.createElement('div'); lab.style.cssText = 'position:absolute;left:10px;bottom:4px;z-index:50;font:700 13px Arial;color:#fff;opacity:.6;pointer-events:none'; document.body.appendChild(lab); } const t = `teste novo · ${H}p · ${cap30 ? 'alvo 30' : 'alvo 60'} · ${G.fps || '--'} qps`; if (lab.textContent !== t) lab.textContent = t; lab.style.display = 'block'; }
 
 const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); if (quality === 2) Promise.all([loadHD('marmita-leve'), loadHD('marmita')]).then(() => { if (phase === 'lobby') demo(); }).catch(e => console.error(e)); };
-if (document.fonts && document.fonts.load) document.fonts.load('40px Lilita').then(boot, boot); setTimeout(boot, 2500); // placas 3D usam a fonte
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('40px Lilita'), document.fonts.load('800 40px Mont'), document.fonts.load('italic 800 40px Mont')]).then(boot, boot); setTimeout(boot, 2500); // placas 3D usam a fonte
 window.__game = { loadHD, get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

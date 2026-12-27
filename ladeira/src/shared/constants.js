@@ -2,16 +2,30 @@
 export const GAME = 'Ladeira Abaixo';
 export const MAX_PLAYERS = 8, RACERS = 8, LAPS = 3;
 // stats 1..5
+// Elenco (retratos em public/pilotos: <id>.webp cartão, <id>-r.webp rosto)
 export const CHARS = [
-  { id:'capi',    name:'Dona Capi',   desc:'Capivara zen numa banheira',          color:'#c98a4b', stats:{vel:3,ace:3,cur:3,peso:4} },
-  { id:'tuca',    name:'Tuca',        desc:'Tucano afobado no caixote de feira',  color:'#ffb02e', stats:{vel:2,ace:5,cur:4,peso:1} },
-  { id:'caramelo',name:'Caramelo',    desc:'Vira-lata patrimônio nacional',       color:'#e8a24a', stats:{vel:3,ace:4,cur:4,peso:2} },
-  { id:'pintada', name:'Pintada',     desc:'Onça vaidosa no tronco turbinado',    color:'#ff8a1f', stats:{vel:5,ace:2,cur:2,peso:4} },
-  { id:'neide',   name:'Vó Neide',    desc:'De bobes, na poltrona da sala',       color:'#d96bff', stats:{vel:4,ace:2,cur:4,peso:3} },
-  { id:'ze',      name:'Zé Marmita',  desc:'Entregador, sempre atrasado',         color:'#ff3d4f', stats:{vel:4,ace:4,cur:2,peso:2} },
-  { id:'juca',    name:'Jacaré Juca', desc:'De bermuda, numa caixa de isopor',    color:'#37c25b', stats:{vel:5,ace:1,cur:2,peso:5} },
-  { id:'beto',    name:'Boto Beto',   desc:'Galã de chapéu branco, na canoa',     color:'#ff7fb8', stats:{vel:3,ace:3,cur:5,peso:2} },
+  { id:'nico', name:'Nico Nitro', desc:'Acelera primeiro, pergunta depois', color:'#e61b2b', stats:{vel:4,ace:4,cur:3,peso:2} },
+  { id:'lara', name:'Duda Volts', desc:'DJ que só corre no grave', color:'#ffb423', stats:{vel:3,ace:5,cur:3,peso:2} },
+  { id:'bipe', name:'Bipe', desc:'Robô gentil, péssimo de freio', color:'#2985ea', stats:{vel:3,ace:3,cur:5,peso:2} },
+  { id:'maximo', name:'Super Valdir', desc:'Herói de meio período', color:'#e8203c', stats:{vel:5,ace:2,cur:2,peso:4} },
+  { id:'aurora', name:'Princesa Pitanga', desc:'Trocou o trono pelo volante', color:'#a144e5', stats:{vel:3,ace:4,cur:4,peso:2} },
+  { id:'croc', name:'Jacaré Juca', desc:'Morde pneu e dá risada', color:'#4ec65c', stats:{vel:5,ace:1,cur:2,peso:5} },
+  { id:'pipoca', name:'Coelha Pipoca', desc:'Tomou café demais', color:'#fe4da8', stats:{vel:2,ace:5,cur:5,peso:1} },
+  { id:'cosmo', name:'Major Cosmo', desc:'Errou o caminho da Lua', color:'#7a57f7', stats:{vel:4,ace:2,cur:4,peso:3} },
+  { id:'ugo', name:'Ugo', desc:'Monstro de abraço apertado', color:'#17c4d1', stats:{vel:4,ace:1,cur:3,peso:5} },
+  { id:'girassol', name:'Sol', desc:'Sempre virada para a vitória', color:'#fd8e1f', stats:{vel:3,ace:4,cur:4,peso:2} },
+  { id:'caveira', name:'Seu Caveira', desc:'Não tem mais nada a perder', color:'#9a48dc', stats:{vel:4,ace:3,cur:4,peso:1} },
+  { id:'tuba', name:'Tuba', desc:'Tubarão em férias eternas', color:'#00a2e3', stats:{vel:5,ace:2,cur:2,peso:4} },
+  { id:'faisca', name:'Faísca', desc:'Mecânica que resolve no grito', color:'#d62a70', stats:{vel:4,ace:4,cur:3,peso:2} },
+  { id:'sucata', name:'Sucata 3000', desc:'Garantia vencida em 1998', color:'#f1aa1a', stats:{vel:4,ace:1,cur:3,peso:5} },
+  { id:'vlad', name:'Conde Vlad', desc:'Só corre depois das seis', color:'#763de4', stats:{vel:4,ace:3,cur:4,peso:2} },
+  { id:'zorg', name:'Zoiudo', desc:'De olho em você', color:'#08b6cb', stats:{vel:2,ace:4,cur:5,peso:2} },
+  { id:'biruta', name:'Doutor Gambiarra', desc:'Funciona. Ninguém sabe como', color:'#8a44dc', stats:{vel:3,ace:5,cur:3,peso:2} },
+  { id:'raposo', name:'Raposo', desc:'Conhece todos os atalhos', color:'#fd7a1a', stats:{vel:4,ace:3,cur:5,peso:1} },
+  { id:'miau', name:'Miau', desc:'Ao vivo para três seguidores', color:'#fe4dc0', stats:{vel:3,ace:4,cur:5,peso:1} },
+  { id:'trovao', name:'El Trovão', desc:'Campeão de queda livre', color:'#10b2be', stats:{vel:5,ace:2,cur:1,peso:5} },
 ];
+export const retrato = (id, rosto) => '/ladeira/pilotos/' + id + (rosto ? '-r' : '') + '.webp';
 export const ITEMS = {
   cafe:    { name:'Cafezinho',        desc:'Um gole de turbo' },
   termica: { name:'Garrafa Térmica',  desc:'Três goles de turbo', uses:3 },

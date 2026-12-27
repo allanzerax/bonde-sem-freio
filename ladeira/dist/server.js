@@ -8428,6 +8428,7 @@ var MIME = {
   ".png": "image/png",
   ".mp3": "audio/mpeg",
   ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
   ".json": "application/json",

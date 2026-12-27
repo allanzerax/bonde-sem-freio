@@ -1,14 +1,14 @@
 // Volante e botões. O palco fica sempre deitado: se a tela estiver em pé, ele é girado 90° por CSS
 // (assim funciona até com a rotação do aparelho travada).
-import { ITEMS } from '../shared/constants.js';
-import { drawItemIcon, drawPortrait } from '../shared/portraits.js';
+import { ITEMS, retrato } from '../shared/constants.js';
+import { drawItemIcon } from '../shared/portraits.js';
 import { read, write } from './link.js';
 const R = 72;            // px de dedo para esterçar tudo
 const GIRO = 105;         // graus que o volante roda no máximo
 const ARC = 100;          // comprimento (pathLength) de cada metade do arco
 const TILT = 0.42;       // sen do ângulo de inclinação para esterçar tudo (~25°)
 const arrow = d => `<svg viewBox="0 0 30 44"><path d="${d < 0 ? 'M24 5 7 22l17 17' : 'M6 5l17 17L6 39'}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const FX = { hit: ['#ff2d3d', [90, 40, 160]], boost: ['#ffcf33', [60]], item: ['#ffffff', [25]], mini: ['#ff8a1f', [40, 25, 60]], bump: ['', [30]], land: ['', [22]], go: ['#3fc65f', [140]], finish: ['#ffcf33', [80, 60, 80, 60, 220]], final: ['#ff3fa4', [60, 60, 60]] };
+const FX = { hit: ['#ff2d3d', [90, 40, 160]], boost: ['#ffc72c', [60]], item: ['#ffffff', [25]], mini: ['#ff8a1f', [40, 25, 60]], bump: ['', [30]], land: ['', [22]], go: ['#3fc65f', [140]], finish: ['#ffc72c', [80, 60, 80, 60, 220]], final: ['#ff3fa4', [60, 60, 60]] };
 
 export const tiltWhy = () => typeof DeviceOrientationEvent === 'undefined' ? 'Este celular não informa a inclinação.' : !window.isSecureContext ? 'Inclinar só funciona no endereço https. Nesta rede, use o toque.' : '';
 export async function askTilt() { // precisa ser chamado dentro de um toque (iOS)
@@ -24,10 +24,10 @@ export function createControls(root, link) {
     <div class="steer"><div class="rail">
       <svg class="arc" viewBox="0 0 300 300"><g fill="none" stroke-width="15" stroke-linecap="round"><path d="M150 13A137 137 0 0 0 26 92" stroke="rgba(0,0,0,.32)"/><path d="M150 13A137 137 0 0 1 274 92" stroke="rgba(0,0,0,.32)"/><path class="al" pathLength="100" d="M150 13A137 137 0 0 0 26 92"/><path class="ar" pathLength="100" d="M150 13A137 137 0 0 1 274 92"/></g><path d="M150 1l9 23h-18z" fill="#fff"/></svg>
       ${arrow(-1)}${arrow(1)}
-      <div class="knob"><svg viewBox="0 0 240 240"><circle cx="120" cy="126" r="101" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="30"/><circle cx="120" cy="120" r="101" fill="none" stroke="#fff" stroke-width="35"/><circle cx="120" cy="120" r="101" fill="none" stroke="#c98a4b" stroke-width="25"/><circle cx="120" cy="120" r="106" fill="none" stroke="#e6b27a" stroke-width="5" opacity=".8"/>
+      <div class="knob"><svg viewBox="0 0 240 240"><circle cx="120" cy="126" r="101" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="30"/><circle cx="120" cy="120" r="101" fill="none" stroke="#fff" stroke-width="35"/><circle cx="120" cy="120" r="101" fill="none" stroke="#2b2145" stroke-width="25"/><circle cx="120" cy="120" r="106" fill="none" stroke="#6a5a9c" stroke-width="5" opacity=".9"/>
         <g stroke="#fff" stroke-width="33" stroke-linecap="round"><path d="M24 120h192M120 120v96"/></g><g class="spk" stroke-width="22" stroke-linecap="round"><path d="M24 120h192M120 120v96"/></g>
         <g class="grp" fill="none" stroke-width="29"><path d="M22 95A101 101 0 0 0 22 145M218 95A101 101 0 0 1 218 145"/></g><g stroke="rgba(0,0,0,.28)" stroke-width="3"><path d="M6 104l30 5M4 120h31M6 136l30-5M234 104l-30 5M236 120h-31M234 136l-30-5"/></g>
-        <rect x="109" y="5" width="22" height="28" rx="6" fill="#ffcf33" stroke="#2b1b3d" stroke-width="4"/><circle cx="120" cy="120" r="50" fill="#fff"/><circle class="hub" cx="120" cy="120" r="43"/></svg><canvas width="200" height="200"></canvas></div></div><div class="how"></div></div>
+        <rect x="109" y="5" width="22" height="28" rx="6" fill="#ffc72c" stroke="#1a1033" stroke-width="4"/><circle cx="120" cy="120" r="50" fill="#fff"/><circle class="hub" cx="120" cy="120" r="43"/></svg><img alt=""></div></div><div class="how"></div></div>
     <div class="top f"><div class="pl"></div><div class="lp"></div></div>
     <button class="tilt"></button>
     <div class="pad it"><canvas width="192" height="192"></canvas><span class="no">Item</span><span class="us hide"></span></div>
@@ -35,11 +35,11 @@ export function createControls(root, link) {
     <div class="pad dr"><svg viewBox="0 0 60 44"><path d="M4 38C20 40 28 26 24 6M30 40C46 40 54 26 50 6" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>Derrapar</div>
     <div class="flash"></div><div class="cd f hide"><span></span><small>Segure DERRAPAR no 1 para sair com turbo</small></div>
     <div class="over done hide"><div class="p f"></div><h2>Chegou!</h2><div>Olhe a TV: o resultado sai já.</div></div>
-    <div class="over turn hide"><svg viewBox="0 0 92 92"><rect x="24" y="6" width="44" height="80" rx="10" fill="#ffcf33" stroke="#fff" stroke-width="5"/><circle cx="46" cy="75" r="4" fill="#2b1b3d"/></svg><h2>Vire o celular</h2><div>Segure deitado, com as duas mãos.</div></div>
+    <div class="over turn hide"><svg viewBox="0 0 92 92"><rect x="24" y="6" width="44" height="80" rx="10" fill="#ffc72c" stroke="#fff" stroke-width="5"/><circle cx="46" cy="75" r="4" fill="#1a1033"/></svg><h2>Vire o celular</h2><div>Segure deitado, com as duas mãos.</div></div>
   </div>`;
   const $ = s => root.querySelector(s), race = $('.race'), knob = $('.knob'), rail = $('.rail'), steerEl = $('.steer'), how = $('.how');
   const elP = $('.pl'), elL = $('.lp'), elT = $('.tilt'), it = $('.it'), dr = $('.dr'), br = $('.br'), flash = $('.flash'), cd = $('.cd'), done = $('.done'), turn = $('.turn');
-  const face = $('.knob canvas'), arcL = $('.al'), arcR = $('.ar'); let who = '';
+  const face = $('.knob img'), arcL = $('.al'), arcR = $('.ar'); let who = '';
   const icon = $('.it canvas'), ictx = icon.getContext('2d'), no = $('.no'), us = $('.us'), ids = Object.keys(ITEMS);
   const I = { s: 0, d: 0, b: 0, i: 0 };
   let n = Date.now() % 1e9, active = false, rot = false, last = 0, tilt = false, sPid = null, ox = 0, back = 0, timer = 0, rollT = 0, hud = {}, turnT = 0;
@@ -134,7 +134,7 @@ export function createControls(root, link) {
   return {
     show(on, color, char) {
       race.style.setProperty('--pc', color || '#ff5a4e');
-      if (char && char !== who) { who = char; const g = face.getContext('2d'); g.clearRect(0, 0, 200, 200); drawPortrait(g, char, 200); }
+      if (char && char !== who) { who = char; face.src = retrato(char, true); }
       if (on === active) return; active = on; race.classList.toggle('hide', !on);
       clearInterval(timer); clearInterval(rollT);
       if (on) { hud = {}; setHud({ place: 0, lap: 0, laps: 3, item: null, roll: false, level: 0, uses: 0, cd: null, done: false }); I.s = I.d = I.b = 0; layout(); showTilt(); push(); timer = setInterval(() => { if (performance.now() - last > 28) push(); }, 33); }
