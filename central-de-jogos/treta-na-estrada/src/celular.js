@@ -1,0 +1,45 @@
+// Celular: entrar, escolher personagem e virar controle (direcional + soco, agarrar e pular).
+import { createLink, read, write } from '../../ladeira-abaixo/src/phone/link.js';
+import { CHARS, retrato } from '../../ladeira-abaixo/src/shared/constants.js';
+const app = document.getElementById('app'); app.innerHTML = '<div class="net"></div><div id="pg"></div>'; const [aviso, pg] = app.children, TIT = '<h1>Treta na <b>estrada</b></h1>';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), $ = q => pg.querySelector(q);
+let sala = ((location.pathname.match(/\/j\/([A-Za-z]{4})/) || [])[1] || read('tr_sala') || '').toUpperCase(), nome = read('la_nome') || '', pid = null, st = null, tela = '', sig = '', online = true, tv = true, luz = null; const c = { k: 'c', n: 0, x: 0, y: 0, a: 0, s: 0, p: 0 };
+const link = createLink({
+  joined(m) { pid = m.pid; sala = m.room; nome = m.name; write('la_nome', nome); write('tr_sala', sala); sig = ''; if (!st) pg.innerHTML = `<div class="pg">${TIT}</div>`; },
+  err(m) { st = null; pid = null; tela = ''; write('tr_sala', ''); entrar(m.msg); }, online(v) { online = v; rede(); }, tv(v) { tv = v; rede(); },
+  msg(d) { if (d.k === 'state') { st = d; desenha(); } else if (d.k === 'fx') fx(d); },
+});
+const rede = () => { aviso.textContent = pid === null ? '' : !online ? 'Sem conexão. Tentando de novo…' : !tv ? 'Esperando o computador voltar…' : ''; };
+async function acorda() { if (luz || document.hidden || !navigator.wakeLock) return; try { luz = await navigator.wakeLock.request('screen'); luz.addEventListener('release', () => { luz = null; }); } catch (e) { /* sem suporte */ } }
+document.addEventListener('visibilitychange', () => { acorda(); solta(); }); document.addEventListener('touchend', acorda);
+function entrar(msg = '') {
+  tela = 'entrar'; rede(); pg.innerHTML = `<form class="pg">${TIT}<label>Seu nome</label><input id="nm" maxlength="12" autocomplete="off" value="${esc(nome)}"><label>Código que aparece na tela</label><input id="cd" class="cod" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(sala)}"><button class="big">Entrar</button><p class="msg">${esc(msg)}</p></form>`;
+  $('form').addEventListener('submit', e => { e.preventDefault(); const a = $('#nm').value.trim(), k = $('#cd').value.trim().toUpperCase(); if (!a) return void ($('.msg').textContent = 'Escreva seu nome.'); if (!/^[A-Z]{4}$/.test(k)) return void ($('.msg').textContent = 'O código tem 4 letras.'); document.activeElement.blur(); nome = a; $('.msg').textContent = 'Entrando…'; link.join(k, a); });
+}
+function desenha() {
+  if (!st) return; const eu = st.you || {}; if (st.fase === 'jogo' && eu.joga) return controle(eu); const s = JSON.stringify(st); if (s === sig && tela === 'sala') return; sig = s; tela = 'sala'; solta();
+  const x = CHARS.find(q => q.id === eu.char) || CHARS[0], usados = {}; (st.gente || []).forEach(p => { if (p.pid !== pid) usados[p.char] = 1; }); const y = window.scrollY;
+  pg.innerHTML = `<div class="pg"><div class="eu"><img src="${retrato(x.id)}" alt=""><div><h2>${esc(x.name)}</h2><div>${st.fase === 'jogo' ? 'Partida rolando. Você entra na próxima.' : esc(x.desc)}</div></div></div>
+    <div class="gr">${CHARS.map(q => `<button data-c="${q.id}" class="${q.id === x.id ? 'on' : ''}" ${usados[q.id] ? 'disabled' : ''}><img src="${retrato(q.id, 1)}" alt="${esc(q.name)}"></button>`).join('')}</div>
+    ${st.fase === 'jogo' ? '' : '<button class="big ok" id="vai">Começar a treta</button>'}<div class="dica"><b>Derrube todo mundo do caminhão.</b> Soque até desmaiar, segure o agarrar para erguer e solte para jogar longe. Caindo? Segure o agarrar para se pendurar e aperte pular para subir.</div><button class="lnk" id="sair">Sair da sala</button></div>`;
+  pg.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => link.send({ k: 'char', id: b.dataset.c }))); const on = (q, f) => { const e = $(q); if (e) e.addEventListener('click', f); }; on('#vai', () => link.send({ k: 'comecar' })); on('#sair', () => { link.leave(); st = null; pid = null; write('tr_sala', ''); entrar(); }); window.scrollTo(0, y);
+}
+// ---------- controle ----------
+const manda = () => { if (tela !== 'joga') return; c.n++; link.input(c); }; const solta = () => { c.x = c.y = c.a = 0; };
+function controle(eu) {
+  if (tela !== 'joga') {
+    tela = 'joga'; acorda(); window.scrollTo(0, 0); solta(); pg.innerHTML = `<div class="ct" style="--c:${eu.cor}"><div class="cx"><b>${esc(nome)}</b><span class="pt"></span></div><div class="an"><i></i><u></u></div><div class="bt b-s" data-b="s">Soco</div><div class="bt b-a" data-b="a">Agarrar<small>segure</small></div><div class="bt b-p" data-b="p">Pular</div><div class="ms"></div></div>`;
+    const an = $('.an'), pino = $('.an u'), aro = $('.an i'); let dedo = null, ox = 0, oy = 0; const R = 58, poe = (x, y) => { aro.style.transform = `translate(${ox}px,${oy}px)`; pino.style.transform = `translate(${ox + x}px,${oy + y}px)`; };
+    const neutro = () => { dedo = null; c.x = c.y = 0; an.classList.remove('on'); const r = an.getBoundingClientRect(); ox = r.width / 2; oy = r.height * .62; poe(0, 0); manda(); }; neutro(); addEventListener('resize', () => { if (tela === 'joga' && an.isConnected) neutro(); });
+    an.addEventListener('pointerdown', e => { e.preventDefault(); if (dedo !== null) return; dedo = e.pointerId; try { an.setPointerCapture(dedo); } catch (x) { /* ok */ } const r = an.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top; an.classList.add('on'); poe(0, 0); });
+    an.addEventListener('pointermove', e => { if (e.pointerId !== dedo) return; const r = an.getBoundingClientRect(); let x = e.clientX - r.left - ox, y = e.clientY - r.top - oy; const d = Math.hypot(x, y) || 1; if (d > R) { ox += x * (1 - R / d); oy += y * (1 - R / d); x *= R / d; y *= R / d; } const f = Math.min(1, d / R), z = f < .16 ? 0 : Math.min(1, (f - .1) / .7); c.x = +(x / Math.min(d, R) * z).toFixed(2); c.y = +(y / Math.min(d, R) * z).toFixed(2); poe(x, y); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) an.addEventListener(t, e => { if (e.pointerId === dedo) neutro(); });
+    pg.querySelectorAll('.bt').forEach(b => { const k = b.dataset.b, on = new Set(); b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } on.add(e.pointerId); b.classList.add('on'); if (k === 'a') c.a = 1; else c[k]++; if (navigator.vibrate) navigator.vibrate(8); manda(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, e => { on.delete(e.pointerId); if (on.size) return; b.classList.remove('on'); if (k === 'a' && c.a) { c.a = 0; manda(); } }); });
+    for (const t of ['touchstart', 'touchmove']) $('.ct').addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  }
+  const e = $('.ct'); e.classList.toggle('fora', !eu.vivo); $('.pt').textContent = '★'.repeat(eu.pts) + '☆'.repeat(Math.max(0, st.meta - eu.pts)); $('.ms').textContent = eu.vivo ? '' : 'Você caiu! Volta na próxima rodada';
+}
+setInterval(manda, 33);
+function fx(d) { if (tela !== 'joga') return; const e = $('.ct'), m = { apanhou: 30, ko: [120, 40, 160], bateu: 14, venceu: [60, 50, 60, 50, 200], pegaram: 60 }[d.t]; if (navigator.vibrate && m) try { navigator.vibrate(m); } catch (x) { /* iPhone não vibra */ } if (d.t === 'apanhou' || d.t === 'ko') { e.classList.add('dor'); clearTimeout(fx.t); fx.t = setTimeout(() => e.classList.remove('dor'), d.t === 'ko' ? 700 : 130); } }
+document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault());
+entrar(); if (nome && sala && read('tr_sala') === sala) link.join(sala, nome);
+window.__cel = { c, get estado() { return { tela, pid, direto: link.direct }; } };

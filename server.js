@@ -6,9 +6,10 @@ const CENTRAL = path.join(__dirname, 'central-de-jogos'), MENU = path.join(CENTR
 const bonde = require('./central-de-jogos/bonde-sem-freio/jogo'); // endereços na raiz: /bonde, /j, /ABCD, /api, /events
 const JOGOS = {
   '/ladeira': require('./central-de-jogos/ladeira-abaixo/dist/server'),
+  '/treta': require('./central-de-jogos/treta-na-estrada/dist/server'),
 };
 const dono = url => { const p = String(url).split('?')[0], b = Object.keys(JOGOS).find(k => p === k || p.startsWith(k + '/')); return b && JOGOS[b]; };
-const DO_MENU = { '/': ['menu.html', 'text/html; charset=utf-8'], '/menu.html': ['menu.html', 'text/html; charset=utf-8'], '/capa-ladeira.jpg': ['capa-ladeira.jpg', 'image/jpeg'] };
+const DO_MENU = { '/': ['menu.html', 'text/html; charset=utf-8'], '/menu.html': ['menu.html', 'text/html; charset=utf-8'], '/capa-ladeira.jpg': ['capa-ladeira.jpg', 'image/jpeg'], '/capa-treta.jpg': ['capa-treta.jpg', 'image/jpeg'] };
 
 const server = http.createServer((req, res) => {
   const jogo = dono(req.url); if (jogo) return jogo.handle(req, res);

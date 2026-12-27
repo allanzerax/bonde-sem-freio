@@ -1,0 +1,35 @@
+// Veste a física: cada peça esculpida do personagem segue as bolinhas simuladas em regras.js.
+import * as THREE from 'three';
+import { MODELOS, material, vazio, Mola } from '../../ladeira-abaixo/src/tv/hd.js';
+import { Q, P, C, ME, MD, PE, PD } from './regras.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ESC = 1.06, cache = {};
+export const modelo = id => id + '-leve';
+function preparo(id) { // tira as pernas sentadas do tronco e mede cores e mãos
+  if (cache[id]) return cache[id]; const G = MODELOS[modelo(id)] || MODELOS[id], g = G.tor, A = g.attributes.position.array, K = g.attributes.cor.array, I = g.index.array, fica = [];
+  const cor = f => { const s = {}; let best = null; for (let i = 0; i < A.length / 3; i++) if (f(A[i * 3 + 1], A[i * 3 + 2])) { const k = [0, 1, 2].map(j => K[i * 4 + j] >> 4).join(), q = s[k] || (s[k] = [0, 0, 0, 0]); q[0]++; for (let j = 0; j < 3; j++) q[j + 1] += K[i * 4 + j]; if (!best || q[0] > best[0]) best = q; } return best ? new THREE.Color().setRGB(best[1] / best[0] / 255, best[2] / best[0] / 255, best[3] / best[0] / 255, THREE.SRGBColorSpace) : new THREE.Color('#2a2440'); };
+  for (let i = 0; i < I.length; i += 3) { const y = (A[I[i] * 3 + 1] + A[I[i + 1] * 3 + 1] + A[I[i + 2] * 3 + 1]) / 3, z = (A[I[i] * 3 + 2] + A[I[i + 1] * 3 + 2] + A[I[i + 2] * 3 + 2]) / 3; if (!(z > .12 && y < .17) && y > -.14) fica.push(I[i], I[i + 1], I[i + 2]); }
+  const tor = g.clone(); tor.setIndex(fica); const mao = n => { const q = G[n].attributes.position.array, m = V(); let k = 0; for (let i = 0; i < q.length; i += 3) if (q[i + 2] > .46) { m.x += q[i]; m.y += q[i + 1]; m.z += q[i + 2]; k++; } return m.multiplyScalar(1 / Math.max(1, k)); };
+  return cache[id] = { G, tor, calca: cor((y, z) => z > .16 && z < .42 && y < .17), bota: cor((y, z) => z > .56 && y < .17), mL: mao('aL'), mR: mao('aR') };
+}
+const estrelaG = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? .038 : .085; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return new THREE.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }); })(), estrelaM = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd23c').multiplyScalar(1.6) });
+export function criaBoneco(id) {
+  const D = preparo(id), G = D.G, mat = material(false), cap = material(true), grupo = new THREE.Group(), pano = new THREE.MeshStandardMaterial({ color: D.calca, roughness: .75 }), couro = new THREE.MeshStandardMaterial({ color: D.bota, roughness: .5 });
+  const mk = (g, par, at, m = mat) => { const o = new THREE.Mesh(g || vazio, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.position.set(...at); par.add(o); return o; };
+  const tor = mk(D.tor, grupo, [0, 0, 0]); tor.scale.setScalar(ESC); const head = mk(G.head, grupo, [0, 0, 0]); head.scale.setScalar(ESC); const olho = mk(G.olho, head, [0, 0, 0]), pisca = mk(G.pisca, head, [0, 0, 0]); if (G.capa) mk(G.capa, tor, [0, .46, -.12], cap);
+  const bracos = [[G.aL, D.mL, 1, ME], [G.aR, D.mR, -1, MD]].map(([g, m, s, k]) => ({ o: mk(g, tor, [s * .215, .38, .02]), om: V(s * .215, .38, .02), h: m.clone().normalize(), L: m.length(), k }));
+  const quad = mk(new THREE.SphereGeometry(1, 24, 16), tor, [0, -.03, 0], pano); quad.scale.set(.225, .16, .19); mk(new THREE.TorusGeometry(.2, .036, 10, 32).rotateX(Math.PI / 2).scale(1, 1, .84), tor, [0, .035, 0], couro);
+  const tubo = r => { const g = new THREE.CapsuleGeometry(r, 1, 6, 14); g.userData.r = r; return g; }, pernas = [[1, PE], [-1, PD]].map(([s, k]) => ({ s, k, a: mk(tubo(.09), grupo, [0, 0, 0], pano), b: mk(tubo(.078), grupo, [0, 0, 0], pano), p: mk(new THREE.SphereGeometry(1, 20, 14), grupo, [0, 0, 0], couro) })); for (const p of pernas) p.p.scale.set(.1, .072, .165);
+  const est = new THREE.Group(); for (let i = 0; i < 4; i++) { const o = new THREE.Mesh(estrelaG, estrelaM); o.position.set(Math.cos(i * 1.571) * .34, 0, Math.sin(i * 1.571) * .34); est.add(o); } est.visible = false; grupo.add(est);
+  const liga = (o, a, b) => { const d = b.clone().sub(a), L = d.length() || .001; o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / L)); o.scale.set(1, L / (1 + 2 * o.geometry.userData.r) * 1.18, 1); };
+  const p = k => V(b_.p[k].x, b_.p[k].y, b_.p[k].z), f = V(0, 0, 1), X = V(), B = new THREE.Matrix4(), qt = new THREE.Quaternion(), qi = new THREE.Quaternion(), inc = new Mola(150, 7); let b_ = null, t = Math.random() * 9, blink = 2, flash = 0, primeiro = true;
+  const base = (o, y, z, k) => { X.crossVectors(y, z).normalize(); const Z = V().crossVectors(X, y); B.makeBasis(X, y, Z); qt.setFromRotationMatrix(B); if (k >= 1) o.quaternion.copy(qt); else o.quaternion.slerp(qt, k); };
+  function update(dt, b, festa = 0) {
+    dt = Math.min(dt, .05); t += dt; b_ = b; const q = p(Q), pe = p(P), ca = p(C), up = pe.clone().sub(q), d = up.length() || .001; up.multiplyScalar(1 / d); const kf = 1 - Math.exp(-22 * b.firme * dt); f.lerp(V(Math.sin(b.rumo), 0, Math.cos(b.rumo)), primeiro ? 1 : kf); f.addScaledVector(up, -f.dot(up)); if (f.lengthSq() < .01) f.set(up.y, -up.x, .1); f.normalize(); primeiro = false;
+    tor.position.copy(q); const es = clamp(d / .38, .86, 1.14); tor.scale.set(ESC / Math.sqrt(es), ESC * es, ESC / Math.sqrt(es)); base(tor, up, f, 1); tor.updateMatrix(); const pes = q.clone().addScaledVector(up, .51 * ESC * es), uh = ca.clone().sub(pes).normalize(), v = b.p[C]; inc.passo(0, dt); head.position.copy(pes); base(head, uh, f, 1 - Math.exp(-26 * dt));
+    const im = tor.matrix.clone().invert(); for (const a of bracos) { const h = p(a.k).applyMatrix4(im).sub(a.om), L = h.length() || .001; if (festa > 0) h.set(a.om.x * 1.1, 1, .12 + Math.sin(t * 10 + a.k) * .12); a.o.quaternion.setFromUnitVectors(a.h, h.normalize()); a.o.scale.setScalar(clamp(L / a.L, .82, 1.5)); }
+    qi.copy(tor.quaternion); for (const l of pernas) { const A = V(l.s * .11, -.06, 0).applyQuaternion(qi).add(q), F = p(l.k), D2 = A.distanceTo(F), K = A.clone().lerp(F, .5); K.addScaledVector(f, Math.sqrt(Math.max(.003, .3 * .3 - D2 * D2 / 4))); liga(l.a, A, K); liga(l.b, K, F); l.p.position.copy(F).addScaledVector(f, .055); l.p.position.y -= .03 * b.firme; const y = b.firme > .5 ? UP : F.clone().sub(K).normalize().negate(); base(l.p, y, Math.abs(y.dot(f)) > .95 ? up : f, .4); }
+    const ko = b.apaga > 0 && b.vivo; est.visible = ko; if (ko) { est.position.copy(ca); est.position.y += .5; est.rotation.y = t * 4.5; est.children.forEach((o, i) => { o.rotation.y = -t * 4.5; o.position.y = Math.sin(t * 6 + i * 2) * .05; }); }
+    blink -= dt; if (blink < -.12) blink = 1.6 + Math.random() * 3.4; pisca.visible = blink < 0 || b.apaga > 0 || b.tonto > .1; olho.visible = !pisca.visible; flash = Math.max(0, flash - dt * 4); for (const m of [mat, cap]) { const u = m.userData.u; u.uT.value = t; u.uFlash.value = flash; u.uV.value = .8; }
+  }
+  return { grupo, update, golpe() { flash = .55; }, dispose() { [mat, cap, pano, couro].forEach(x => x.dispose()); grupo.removeFromParent(); } };
+}
