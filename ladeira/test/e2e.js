@@ -10,8 +10,15 @@ ok('personagem e pista pelo celular',await tv.evaluate(()=>[...__game.players.va
 await ph[0].screenshot({path:O+'/cel-lobby.png'});await ph[0].click('#go');await tv.waitForFunction(()=>__game.phase==='race',null,{timeout:30000});
 await tv.waitForFunction(()=>__game.S.race.phase==='race',null,{timeout:60000});await ph[0].waitForTimeout(1500);
 const dbg=()=>tv.evaluate(()=>{const r=[...__game.players.values()][0].racing;return{v:r.v,s:r.in.s,d:r.in.d,h:r.h,drift:r.drift,item:r.item}});
-ok('acelera sozinho',(await dbg()).v>3,JSON.stringify(await dbg()));
+ok('sem acelerador fica parado',Math.abs((await dbg()).v)<1,JSON.stringify(await dbg()));
 const cdp=await ph[0].context().newCDPSession(ph[0]);const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+const meio=async q=>{const b=await ph[0].locator(q).boundingBox();return{x:b.x+b.width/2,y:b.y+b.height/2}},G={...await meio('.pad.ac'),id:9};
+await T('touchStart',[G]);await ph[0].waitForTimeout(2500);const vg=(await dbg()).v;ok('segurar o acelerador anda',vg>5,vg);
+await T('touchEnd',[]);await ph[0].waitForTimeout(700);const vs=(await dbg()).v;ok('soltar desacelera aos poucos',vs<vg&&vs>0,vs);
+await T('touchStart',[G]);await tv.waitForFunction(()=>[...__game.players.values()][0].racing.v>14,null,{timeout:30000});await T('touchMove',[{...await meio('.pad.dr'),id:9}]);await ph[0].waitForTimeout(250);let sl=await tv.evaluate(()=>({...[...__game.players.values()][0].in}));ok('escorregar para DERRAPAR segue acelerando',sl.a===1&&sl.d===1,JSON.stringify(sl));
+await T('touchMove',[G]);await ph[0].waitForTimeout(250);sl=await tv.evaluate(()=>({...[...__game.players.values()][0].in}));ok('voltar ao acelerador solta a derrapagem',sl.a===1&&sl.d===0);await T('touchEnd',[]);
+await tv.evaluate(()=>{const r=[...__game.players.values()][0].racing;r.nitro=1;r.spinT=0;r.boostT=0});await ph[0].waitForSelector('.pad.ni.ok');const N={...await meio('.pad.ni'),id:8};await T('touchStart',[N]);await T('touchEnd',[]);await ph[0].waitForTimeout(400);ok('nitro cheio dispara e zera a barra',await tv.evaluate(()=>{const r=[...__game.players.values()][0].racing;return r.nitroT>0&&r.nitro===0}));
+await T('touchStart',[N]);await T('touchEnd',[]);await tv.waitForFunction(()=>![...__game.players.values()][0].racing.nitroT,null,{timeout:30000});ok('nitro vazio não dispara',await tv.evaluate(()=>{const r=[...__game.players.values()][0].racing;return r.nitro<1&&!r.nitroT}));
 await T('touchStart',[{x:150,y:200,id:1}]);await T('touchMove',[{x:230,y:200,id:1}]);await ph[0].waitForTimeout(300);let a=await dbg();ok('polegar à direita = comando +',a.s>.5,a.s);
 // direita na tela: o ponto à direita do carrinho deve cair no lado direito da câmera
 ok('direita do comando = direita da tela',await tv.evaluate(()=>{const g=__game,r=[...g.players.values()][0].racing,c=g.S.cams.find(c=>c.r===r).cam;const h0=r.h,x=r.x+Math.sin(h0-.5)*10,z=r.z+Math.cos(h0-.5)*10;const v=c.position.clone().set(x,r.y,z).project(c),w=c.position.clone().set(r.x+Math.sin(h0)*10,r.y,r.z+Math.cos(h0)*10).project(c);return v.x>w.x}));

@@ -101,18 +101,37 @@ h1,h2,.f{font-family:Mont,sans-serif;font-weight:800;line-height:1.05}
 .pad{position:absolute;border:6px solid #fff;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 19px/1 Mont;text-transform:uppercase;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 .pad.dn{transform:translateY(6px) scale(.97)}
 .pad:before{content:"";position:absolute;left:-16px;right:-16px;top:-16px;bottom:-16px;border-radius:inherit}
-.dr{right:calc(20px + var(--r));bottom:calc(22px + var(--b));width:calc(var(--u)*.54);height:calc(var(--u)*.54);border-radius:50%;background:var(--sea);box-shadow:0 9px 0 rgba(0,0,0,.45);font-size:calc(var(--u)*.06)}
+.ac,.dr{border-radius:50%;box-shadow:0 9px 0 rgba(0,0,0,.45)}
+.ac{right:calc(18px + var(--r));bottom:calc(20px + var(--b));width:calc(var(--u)*.5);height:calc(var(--u)*.5);background:#57b80e;font-size:calc(var(--u)*.056)}
+.ac svg,.dr svg{width:42%;height:36%;margin-bottom:4px}
+.ac.dn{box-shadow:0 3px 0 rgba(0,0,0,.45);background:#7ccf1c}
+.ac.dica{animation:dica .6s ease-in-out infinite alternate}
+@keyframes dica{to{box-shadow:0 9px 0 rgba(0,0,0,.45),0 0 0 9px rgba(255,199,44,.75)}}
+.dr{right:calc(var(--u)*.5 + 28px + var(--r));bottom:calc(20px + var(--b));width:calc(var(--u)*.42);height:calc(var(--u)*.42);background:var(--sea);font-size:calc(var(--u)*.047)}
 .dr.dn{box-shadow:0 3px 0 rgba(0,0,0,.45)}
-.dr svg{width:42%;height:36%;margin-bottom:4px}
+
 .dr.l1{background:#0fb5aa}.dr.l2{background:#f09a00}.dr.l3{background:#ff3fa4}
 .dr.l1,.dr.l2,.dr.l3{border-color:var(--sun)}
-.it{right:calc(var(--u)*.54 + 48px + var(--r));top:14px;width:calc(var(--u)*.44);height:calc(var(--u)*.44);border-radius:50%;background:rgba(0,0,0,.4);border-color:rgba(255,255,255,.35)}
+.it{right:calc(var(--u)*.5 + 34px + var(--r));top:14px;width:calc(var(--u)*.36);height:calc(var(--u)*.36);border-radius:50%;background:rgba(0,0,0,.4);border-color:rgba(255,255,255,.35)}
 .it.has{background:var(--uva);border-color:var(--sun);box-shadow:0 8px 0 rgba(0,0,0,.45)}
 .it canvas{width:72%;height:72%;position:relative}
 .it .no{font-size:20px;opacity:.6}
 .it .us{position:absolute;right:-14px;top:-14px;min-width:42px;height:42px;border-radius:21px;background:var(--coral);border:4px solid #fff;font-size:22px;line-height:34px;text-align:center}
-.br{transform:skewX(-8deg);right:calc(var(--u)*.54 + 48px + var(--r));bottom:calc(22px + var(--b));width:calc(var(--u)*.44);height:calc(var(--u)*.25);border-radius:18px;background:var(--coral);box-shadow:0 7px 0 rgba(0,0,0,.45)}
+.br{transform:skewX(-8deg);right:calc(var(--u)*.92 + 44px + var(--r));bottom:calc(24px + var(--b));width:calc(var(--u)*.2);height:calc(var(--u)*.34);border-radius:16px;font-size:calc(var(--u)*.042);background:var(--coral);box-shadow:0 7px 0 rgba(0,0,0,.45)}
 .br.dn{transform:skewX(-8deg) translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.ni{right:calc(18px + var(--u)*.07 + var(--r));top:14px;width:calc(var(--u)*.36);height:calc(var(--u)*.36);border-radius:50%;background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.35);font-size:calc(var(--u)*.055);font-style:italic}
+.ni i{position:absolute;left:0;right:0;top:0;bottom:0;border-radius:50%;overflow:hidden}
+.ni i:after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:linear-gradient(0deg,#6a3fff,#00bfff);transform:scaleY(var(--n,0));transform-origin:50% 100%;transition:transform .14s linear}
+.ni span{position:relative}
+.ni.ok,.ni.on{border-color:#fff}.ni.ok i:after,.ni.on i:after{background:linear-gradient(0deg,#ff8a1f,#ffc72c)}
+.ni.ok{box-shadow:0 8px 0 rgba(0,0,0,.45);animation:cheio .45s ease-in-out infinite alternate}
+@keyframes cheio{to{box-shadow:0 8px 0 rgba(0,0,0,.45),0 0 0 10px rgba(255,199,44,.6)}}
+/* inclinar: o polegar esquerdo está livre, então fica com a derrapagem; o volante vira só um mostrador no meio */
+.tl .dr{right:auto;left:calc(18px + var(--l));width:calc(var(--u)*.5);height:calc(var(--u)*.5);font-size:calc(var(--u)*.056)}
+.tl .br{right:calc(var(--u)*.5 + 34px + var(--r))}
+.tl .steer{left:calc(var(--u)*.5 + 18px + var(--l));right:calc(var(--u)*.7 + 34px + var(--r));width:auto}
+.tl .rail{--w:min(calc(var(--sh)*.4),calc(var(--sw)*.2));left:50%}
+.tl .cd{left:20%}
 .flash{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;opacity:0}
 .flash.go{animation:fl .42s ease-out}
 @keyframes fl{0%{opacity:.8}100%{opacity:0}}
@@ -130,6 +149,6 @@ h1,h2,.f{font-family:Mont,sans-serif;font-weight:800;line-height:1.05}
   .join .logo{font-size:62px;margin:0}
   .lob .in{max-width:900px;display:grid;grid-template-columns:1fr 1fr;grid-gap:0 26px;align-items:start}
 }
-@media (prefers-reduced-motion:reduce){.flash.go,.over svg{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.ac.dica,.ni.ok{animation:none}.flash.go,.over svg{animation-duration:.01s}}
 @media (orientation:landscape){.acts{grid-auto-flow:column;grid-auto-columns:1fr}.acts .big{min-height:54px;font-size:21px}}
 @media (orientation:portrait){.lob .acts{grid-auto-flow:column;grid-auto-columns:1fr}.lob .acts .big{font-size:16px;padding:10px 6px}.lob .acts .big small{font-size:12px}}

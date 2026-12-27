@@ -8,7 +8,7 @@ const GIRO = 105;         // graus que o volante roda no máximo
 const ARC = 100;          // comprimento (pathLength) de cada metade do arco
 const TILT = 0.42;       // sen do ângulo de inclinação para esterçar tudo (~25°)
 const arrow = d => `<svg viewBox="0 0 30 44"><path d="${d < 0 ? 'M24 5 7 22l17 17' : 'M6 5l17 17L6 39'}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const FX = { hit: ['#ff2d3d', [90, 40, 160]], boost: ['#ffc72c', [60]], item: ['#ffffff', [25]], mini: ['#ff8a1f', [40, 25, 60]], bump: ['', [30]], land: ['', [22]], go: ['#3fc65f', [140]], finish: ['#ffc72c', [80, 60, 80, 60, 220]], final: ['#ff3fa4', [60, 60, 60]] };
+const FX = { hit: ['#ff2d3d', [90, 40, 160]], boost: ['#ffc72c', [60]], item: ['#ffffff', [25]], mini: ['#ff8a1f', [40, 25, 60]], bump: ['', [30]], land: ['', [22]], go: ['#3fc65f', [140]], nitro: ['#00bfff', [120]], full: ['#ffc72c', [35, 40, 35, 40, 90]], finish: ['#ffc72c', [80, 60, 80, 60, 220]], final: ['#ff3fa4', [60, 60, 60]] };
 
 export const tiltWhy = () => typeof DeviceOrientationEvent === 'undefined' ? 'Este celular não informa a inclinação.' : !window.isSecureContext ? 'Inclinar só funciona no endereço https. Nesta rede, use o toque.' : '';
 export async function askTilt() { // precisa ser chamado dentro de um toque (iOS)
@@ -33,18 +33,20 @@ export function createControls(root, link) {
     <div class="pad it"><canvas width="192" height="192"></canvas><span class="no">Item</span><span class="us hide"></span></div>
     <div class="pad br">Freio</div>
     <div class="pad dr"><svg viewBox="0 0 60 44"><path d="M4 38C20 40 28 26 24 6M30 40C46 40 54 26 50 6" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>Derrapar</div>
-    <div class="flash"></div><div class="cd f hide"><span></span><small>Segure DERRAPAR no 1 para sair com turbo</small></div>
-    <div class="over done hide"><div class="p f"></div><h2>Chegou!</h2><div>Olhe a TV: o resultado sai já.</div></div>
+    <div class="pad ac"><svg viewBox="0 0 60 44"><path d="M8 40 30 22l22 18M8 22 30 4l22 18" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>Acelerar</div>
+    <div class="pad ni"><i></i><span>Nitro</span></div>
+    <div class="flash"></div><div class="cd f hide"><span></span><small>Olhe a tela: segure ACELERAR e pare o ponteiro no verde</small></div>
+    <div class="over done hide"><div class="p f"></div><h2>Chegou!</h2><div>Olhe a tela: o resultado sai já.</div></div>
     <div class="over turn hide"><svg viewBox="0 0 92 92"><rect x="24" y="6" width="44" height="80" rx="10" fill="#ffc72c" stroke="#fff" stroke-width="5"/><circle cx="46" cy="75" r="4" fill="#1a1033"/></svg><h2>Vire o celular</h2><div>Segure deitado, com as duas mãos.</div></div>
   </div>`;
   const $ = s => root.querySelector(s), race = $('.race'), knob = $('.knob'), rail = $('.rail'), steerEl = $('.steer'), how = $('.how');
-  const elP = $('.pl'), elL = $('.lp'), elT = $('.tilt'), it = $('.it'), dr = $('.dr'), br = $('.br'), flash = $('.flash'), cd = $('.cd'), done = $('.done'), turn = $('.turn');
+  const elP = $('.pl'), elL = $('.lp'), elT = $('.tilt'), it = $('.it'), dr = $('.dr'), br = $('.br'), ac = $('.ac'), ni = $('.ni'), flash = $('.flash'), cd = $('.cd'), done = $('.done'), turn = $('.turn');
   const face = $('.knob img'), arcL = $('.al'), arcR = $('.ar'); let who = '';
   const icon = $('.it canvas'), ictx = icon.getContext('2d'), no = $('.no'), us = $('.us'), ids = Object.keys(ITEMS);
-  const I = { s: 0, d: 0, b: 0, i: 0 };
+  const I = { s: 0, d: 0, b: 0, i: 0, a: 0, x: 0 };
   let n = Date.now() % 1e9, active = false, rot = false, last = 0, tilt = false, sPid = null, ox = 0, back = 0, timer = 0, rollT = 0, hud = {}, turnT = 0;
 
-  const push = () => { last = performance.now(); link.input({ k: 'in', s: Math.round(I.s * 1000) / 1000, d: I.d, b: I.b, i: I.i, n: ++n }); };
+  const push = () => { last = performance.now(); link.input({ k: 'in', s: Math.round(I.s * 1000) / 1000, d: I.d, b: I.b, a: I.a, x: I.x, i: I.i, n: ++n }); };
   const paint = () => { knob.style.transform = `rotate(${I.s * GIRO}deg)`; arcL.style.strokeDashoffset = ARC * (1 - Math.max(0, -I.s)) + .5; arcR.style.strokeDashoffset = ARC * (1 - Math.max(0, I.s)) + .5; rail.className = 'rail' + (I.s < -.1 ? ' le' : I.s > .1 ? ' ri' : ''); };
   function setSteer(v, force) { v = Math.max(-1, Math.min(1, v)); if (v === I.s) return; I.s = v; paint(); if (force || performance.now() - last > 9) push(); }
   function layout() {
@@ -74,12 +76,19 @@ export function createControls(root, link) {
     const f = now => { const v = I.s * Math.exp(-(now - t) / 45); t = now; if (Math.abs(v) < .03) return setSteer(0, true); setSteer(v); back = requestAnimationFrame(f); };
     back = requestAnimationFrame(f);
   });
-  const hold = (el, key) => {
-    let id = null;
-    down(el, e => { id = e.pointerId; I[key] = 1; push(); el.classList.add('dn'); });
-    up(el, e => { if (e.pointerId !== id) return; id = null; I[key] = 0; push(); el.classList.remove('dn'); });
-  };
-  hold(dr, 'd'); hold(br, 'b');
+  // pedais: o mesmo dedo pode escorregar entre acelerar, derrapar e freio sem soltar o carro
+  const PED = [[ac, 'a'], [dr, 'd'], [br, 'b']], dedos = new Map();
+  function pedais() {
+    const k = [...dedos.values()], a = k.includes('a') || k.includes('d') ? 1 : 0, d = k.includes('d') ? 1 : 0, b = k.includes('b') ? 1 : 0;
+    ac.classList.toggle('dn', !!a); dr.classList.toggle('dn', !!d); br.classList.toggle('dn', !!b); if (a) ac.classList.remove('dica');
+    if (a !== I.a || d !== I.d || b !== I.b) { I.a = a; I.d = d; I.b = b; push(); }
+  }
+  for (const [el, key] of PED) {
+    down(el, e => { dedos.set(e.pointerId, key); pedais(); });
+    el.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; const t = document.elementFromPoint(e.clientX, e.clientY), q = t && PED.find(p => p[0].contains(t)); if (q && dedos.get(e.pointerId) !== q[1]) { dedos.set(e.pointerId, q[1]); pedais(); } });
+    up(el, e => { if (dedos.delete(e.pointerId)) pedais(); });
+  }
+  down(ni, () => { I.x++; push(); ni.classList.add('dn'); }); up(ni, () => ni.classList.remove('dn'));
   down(it, () => { I.i++; push(); it.classList.add('dn'); }); up(it, () => it.classList.remove('dn'));
   root.addEventListener('contextmenu', e => e.preventDefault());
   ['touchstart', 'touchmove', 'gesturestart'].forEach(t => race.addEventListener(t, e => { if (e.cancelable && !(e.target.closest && e.target.closest('.tilt'))) e.preventDefault(); }, { passive: false }));
@@ -97,7 +106,7 @@ export function createControls(root, link) {
   window.addEventListener('deviceorientation', onTilt);
   function showTilt() {
     elT.textContent = tilt ? 'Usar toque' : 'Inclinar'; elT.classList.toggle('hide', !!tiltWhy());
-    how.textContent = tilt ? 'Incline o celular como um volante' : 'Deslize o dedo para virar';
+    race.classList.toggle('tl', tilt); how.textContent = tilt ? 'Incline o celular como um volante' : 'Deslize o dedo para virar';
   }
   async function setTilt(v) {
     let why = ''; if (v) why = await askTilt();
@@ -120,6 +129,8 @@ export function createControls(root, link) {
       it.classList.toggle('has', !!h.item && !h.roll); icon.classList.toggle('hide', !h.item && !h.roll); no.classList.toggle('hide', !!(h.item || h.roll));
     }
     if (h.uses !== o.uses || h.roll !== o.roll || h.item !== o.item) { us.textContent = h.uses; us.classList.toggle('hide', !(h.item && !h.roll && h.uses > 1)); }
+    if (h.nt !== o.nt) ni.style.setProperty('--n', h.nt || 0);
+    if (h.nt !== o.nt || h.on !== o.on) { ni.classList.toggle('ok', h.nt >= 1 && !h.on); ni.classList.toggle('on', !!h.on); }
     if (h.cd !== o.cd) { cd.classList.toggle('hide', !(h.cd > 0)); cd.firstChild.textContent = h.cd || ''; }
     if (h.done !== o.done) { done.classList.toggle('hide', !h.done); }
     if (h.done) done.firstChild.textContent = `${+h.place || ''}º`;
@@ -130,14 +141,14 @@ export function createControls(root, link) {
     if (f[0]) { flash.style.background = f[0]; flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }
   }
   window.addEventListener('resize', () => { layout(); setTimeout(layout, 250); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { I.d = I.b = 0; I.s = 0; sPid = null; paint(); push(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { dedos.clear(); pedais(); I.s = 0; sPid = null; paint(); push(); } });
   return {
     show(on, color, char) {
       race.style.setProperty('--pc', color || '#ff5a4e');
       if (char && char !== who) { who = char; face.src = retrato(char, true); }
       if (on === active) return; active = on; race.classList.toggle('hide', !on);
       clearInterval(timer); clearInterval(rollT);
-      if (on) { hud = {}; setHud({ place: 0, lap: 0, laps: 3, item: null, roll: false, level: 0, uses: 0, cd: null, done: false }); I.s = I.d = I.b = 0; layout(); showTilt(); push(); timer = setInterval(() => { if (performance.now() - last > 28) push(); }, 33); }
+      if (on) { hud = {}; setHud({ place: 0, lap: 0, laps: 3, item: null, roll: false, level: 0, uses: 0, cd: null, nt: 0, on: false, done: false }); ac.classList.add('dica'); I.s = I.d = I.b = I.a = 0; dedos.clear(); pedais(); layout(); showTilt(); push(); timer = setInterval(() => { if (performance.now() - last > 28) push(); }, 33); }
     },
     hud: setHud, fx, setTilt, get tilt() { return tilt; }, state: I,
   };

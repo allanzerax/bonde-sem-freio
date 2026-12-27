@@ -39,7 +39,7 @@ const link = createLink({
   },
 });
 const ctl = createControls(app.children[1], link);
-function status() { const t = !online ? 'Sem conexão. Tentando de novo…' : !tvOn ? 'Esperando a TV voltar…' : ''; netEl.textContent = t; netEl.classList.toggle('hide', !t || screen_ === 'entry'); }
+function status() { const t = !online ? 'Sem conexão. Tentando de novo…' : !tvOn ? 'Esperando o jogo voltar…' : ''; netEl.textContent = t; netEl.classList.toggle('hide', !t || screen_ === 'entry'); }
 const wrap = (cls, html) => { pg.innerHTML = `<div class="page ${cls}"><div class="in">${html}</div></div>`; };
 const LOGO = '<h1 class="logo">Ladeira <b>Abaixo</b></h1>';
 const page = t => wrap('join', `${LOGO}<h2 style="text-align:center;font-size:26px">${esc(t)}</h2>`);
@@ -49,7 +49,7 @@ const on = (s, fn) => { const e = pg.querySelector(s); if (e) e.addEventListener
 function entry(msg = '') {
   screen_ = 'entry'; sig = ''; status(); document.body.style.overflow = '';
   wrap('join', `${LOGO}<form><label class="lab" for="nm">Seu nome</label><input class="inp" id="nm" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go" value="${esc(name)}" placeholder="Como te chamam?">
-    <label class="lab" for="cd">Código que aparece na TV</label><input class="inp code" id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" value="${esc(room)}">
+    <label class="lab" for="cd">Código que aparece na tela</label><input class="inp code" id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" value="${esc(room)}">
     <button class="big">Entrar</button><p class="msg" role="status">${esc(msg)}</p></form>`);
   const f = pg.querySelector('form'), say = t => { pg.querySelector('.msg').textContent = t; };
   f.addEventListener('submit', e => {
@@ -92,7 +92,7 @@ function lobby(you, pc) {
     <div class="chars" style="--pc:${pc}">${CHARS.map(x => `<button data-ch="${x.id}" aria-label="${esc(x.name)}" class="${x.id === c.id ? 'sel' : taken[x.id] ? 'tk' : ''}"><img src="${retrato(x.id)}" alt="">${taken[x.id] ? `<em>${esc(taken[x.id])}</em>` : ''}</button>`).join('')}</div></div>
     <div>${you.leader ? `<h2 class="sec">Escolha a pista</h2><div class="trk">${TRACKS.map(t => `<button data-tr="${t.id}" class="${t.id === tr.id ? 'sel' : ''}"><img src="/ladeira/pistas/${t.id}.webp" alt=""><span>${esc(t.name)}</span></button>`).join('')}</div>` : `<p class="now"><img src="/ladeira/pistas/${tr.id}.webp" alt=""><span>Pista: ${esc(tr.name)}</span></p>`}
     <h2 class="sec">Como você quer virar</h2><div class="seg"><button id="tq" class="${ctl.tilt ? '' : 'sel'}">Toque</button><button id="ti" class="${ctl.tilt ? 'sel' : ''}">Inclinar</button></div>
-    <p class="hint" role="status">${esc(tiltMsg || (ctl.tilt ? 'Segure deitado e gire como um volante.' : 'Deslize o polegar esquerdo.'))}</p>
+    <p class="hint" role="status">${esc(tiltMsg || (ctl.tilt ? 'Gire o celular como um volante. Polegar direito acelera, o esquerdo derrapa.' : 'Polegar esquerdo vira. O direito acelera e escorrega para derrapar.'))}</p>
     <div class="acts"><button class="big ${you.ready ? 'on' : ''}" id="pr">${you.ready ? 'Pronto!' : 'Estou pronto'}${you.ready ? '<small>Toque para mudar de ideia</small>' : ''}</button>
     ${you.leader ? `<button class="big go" id="go">Largar!<small>${ok} de ${ps.length} ${ps.length === 1 ? 'pessoa pronta' : 'prontos'}</small></button>` : ''}</div>${leaveBtn}</div>`);
   pg.querySelectorAll('[data-ch]').forEach(b => b.addEventListener('click', () => { link.send({ k: 'char', id: b.dataset.ch }); st.you.char = b.dataset.ch; render(); }));

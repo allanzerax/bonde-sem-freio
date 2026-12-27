@@ -41,7 +41,7 @@ export function createUI(root) {
   function resize() { W = window.innerWidth; Hh = window.innerHeight; rem = Math.min(W / 192, Hh / 108); document.documentElement.style.fontSize = rem + 'px'; if (R0) layoutRace(); }
   function show(s) { if (screen === s) return; screen = s; Lb.classList.toggle('on', s === 'lobby'); Rc.classList.toggle('on', s === 'race'); Rs.classList.toggle('on', s === 'results'); }
 
-  /* foco por controle remoto */
+  /* foco pelas setas do teclado */
   function setFocus(i) { if (!focus.length) return; if (focus[fi]) focus[fi].classList.remove('foc'); fi = i; focus[fi].classList.add('foc'); }
   function focusables(list, i) { focus.forEach(f => f.classList.remove('foc')); focus = list; fi = 0; setFocus(i); }
   function move(dx, dy) {
@@ -87,6 +87,7 @@ export function createUI(root) {
   }
 
   /* ---------- corrida ---------- */
+  const GIROS = '<svg viewBox="0 0 200 118"><path d="M18 104A82 82 0 0 1 182 104" fill="none" stroke="#1a1033" stroke-width="34" stroke-linecap="round"/><path d="M18 104A82 82 0 0 1 182 104" fill="none" stroke="#5b4a8f" stroke-width="22"/><path class="vm" pathLength="100" d="M18 104A82 82 0 0 1 182 104" fill="none" stroke="#ff3b4d" stroke-width="22"/><path class="vd" pathLength="100" d="M18 104A82 82 0 0 1 182 104" fill="none" stroke="#7ccf1c" stroke-width="22"/><g class="ag"><path d="M95 104 100 20l5 84z" fill="#fff" stroke="#1a1033" stroke-width="3" stroke-linejoin="round"/></g><circle cx="100" cy="104" r="11" fill="#ffc72c" stroke="#1a1033" stroke-width="4"/></svg><b>Segure o acelerador e pare no verde</b>';
   let R0 = null, V = {}, mm = null, ctn = null, rollT = 0;
   function race(d) {
     show('race'); focusables([], 0); Rc.innerHTML = ''; V = {}; R0 = d;
@@ -95,7 +96,7 @@ export function createUI(root) {
       add('dk', 'dk', '<b>Faltou luz!</b>'); add('sl', 'sl', LINES); if (d.views.length > 1) add('bd', 'bd');
       add('pl', 'pl'); if (d.views.length > 1) add('who', 'who', `<s style="background:${v.color}"></s><b>${esc(v.name)}</b>`);
       add('it', 'it'); o.ic = cv('i', null, 192); o.it.appendChild(o.ic); o.us = el('u', '', '<b></b>'); o.us.style.display = 'none'; o.it.appendChild(o.us);
-      add('lp', 'lp', '<span>VOLTA</span><b></b>'); add('tm', 'tm'); add('dr', 'dr', LEVEL.map(c => `<p><q style="background:${c}"></q></p>`).join('')); add('wr', 'wr', '<b>Contramão</b>'); add('ts', 'ts'); add('fl', 'fl'); add('dn', 'dn');
+      add('lp', 'lp', '<span>VOLTA</span><b></b>'); add('tm', 'tm'); add('dr', 'dr', LEVEL.map(c => `<p><q style="background:${c}"></q></p>`).join('')); add('nt', 'nt', '<i></i><b>Nitro</b>'); add('gi', 'gi', GIROS); add('wr', 'wr', '<b>Contramão</b>'); add('ts', 'ts'); add('fl', 'fl'); add('dn', 'dn');
       Rc.appendChild(r); V[v.pid] = o;
     });
     const box = el('div', 'mm'), c = document.createElement('canvas'); box.appendChild(c); Rc.appendChild(box); mm = { box, c };
@@ -139,6 +140,11 @@ export function createUI(root) {
     if (h.roll) { const now = performance.now(); once(s, 'item', '*', () => { o.it.className = 'it rl'; o.us.style.display = 'none'; }); if (!o.rt || now - o.rt > 110) { o.rt = now; icon(o, IT[rollT++ % IT.length]); } }
     else { once(s, 'item', h.item || '', v => { icon(o, v); o.it.className = 'it' + (v ? ' full' : ''); if (v) { void o.it.offsetWidth; o.it.className = 'it full pop'; } s.uses = -1; }); once(s, 'uses', h.item ? h.uses || 1 : 0, v => { o.us.style.display = v > 1 ? '' : 'none'; o.us.firstChild.textContent = v; }); }
     once(s, 'level', h.level || 0, v => { o.dr.className = 'dr' + (v ? ' on' : ''); for (let i = 0; i < 3; i++) o.dr.children[i].className = i < v ? 'f' : ''; });
+    const largada = h.rev !== null && h.rev !== undefined, G = h.green;
+    if (largada) { if (!o.ag) { o.ag = o.gi.querySelector('.ag'); const f = (q, a, b) => { const e = o.gi.querySelector(q).style; e.strokeDasharray = `${(b - a) * 100} 200`; e.strokeDashoffset = -a * 100; }; f('.vd', G[0], G[1]); f('.vm', G[1] + .015, 1); }
+      const no = h.rev >= G[0] && h.rev <= G[1], tr = h.rev > .97 ? Math.sin(performance.now() / 18) * 2 : 0; o.no = no; o.ag.style.transform = `rotate(${h.rev * 180 - 90 + tr}deg)`; once(s, 'giv', no, v => o.gi.classList.toggle('ok', v)); }
+    once(s, 'gi', largada, v => { if (v) o.gi.classList.add('on'); else if (o.ag) { o.gi.classList.add(o.no ? 'boa' : 'fim'); setTimeout(() => o.gi.classList.remove('on', 'boa', 'fim'), o.no ? 900 : 350); } o.nt.style.display = v ? 'none' : ''; });
+    once(s, 'nt', h.nt || 0, v => { o.nt.firstChild.style.transform = `scaleX(${v})`; }); once(s, 'ntc', h.on ? 'on' : h.nt >= 1 ? 'ok' : '', v => { o.nt.className = 'nt ' + v; });
     once(s, 'wrong', !!h.wrong && !h.done, v => { o.wr.className = 'wr' + (v ? ' on' : ''); });
     once(s, 'boost', Math.round(Math.min(1, h.boost || 0) * 4) / 4 || (h.speedN > 1.12 ? .25 : 0), v => { o.sl.style.opacity = v * .6; o.sl.className = 'sl' + (v ? ' on' : ''); });
     once(s, 'dark', !!h.dark, v => { o.dk.style.opacity = v ? 1 : 0; });

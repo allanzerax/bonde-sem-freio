@@ -32,8 +32,9 @@ export function createNet() {
       const i = d.i | 0;
       if (p.raw !== null && i > p.raw) p.acc += i - p.raw;
       p.raw = i;
+      const x = d.x | 0; if (p.rawX !== null && x > p.rawX) p.accX += x - p.rawX; p.rawX = x; // nitro: mesma proteção do item
       const s = +d.s; 
-      d = { k: 'in', s: s === s ? Math.max(-1, Math.min(1, s)) : 0, d: d.d ? 1 : 0, b: d.b ? 1 : 0, i: p.acc, n: d.n };
+      d = { k: 'in', s: s === s ? Math.max(-1, Math.min(1, s)) : 0, d: d.d ? 1 : 0, b: d.b ? 1 : 0, i: p.acc, x: p.accX, a: d.a === undefined || d.a ? 1 : 0, n: d.n };
     }
     emit('msg', pid, d);
   }
@@ -75,7 +76,7 @@ export function createNet() {
         setTimeout(() => P.forEach((p, pid) => { if (!p.on) leave(pid); }), 30000); // quem não voltou depois da queda
       } else if (m.t === 'pjoin') {
         let p = P.get(m.pid); const known = !!p;
-        if (!p) P.set(m.pid, p = { pc: null, rel: null, ice: null, n: -1, raw: null, acc: 0, state: null });
+        if (!p) P.set(m.pid, p = { pc: null, rel: null, ice: null, n: -1, raw: null, acc: 0, rawX: null, accX: 0, state: null });
         p.n = -1; p.raw = null; p.name = m.name; p.on = m.on !== false;
         emit('join', { pid: m.pid, name: m.name, re: known });
         emit('conn', { pid: m.pid, on: p.on });

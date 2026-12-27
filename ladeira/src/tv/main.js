@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHARS, EM_3D, TRACKS, PCOLORS, RACERS, MAX_PLAYERS, LAPS } from '../shared/constants.js';
 import { Track } from './track.js';
-import { Race } from './sim.js';
+import { Race, NITRO } from './sim.js';
 import { FX } from './fx.js';
 import { Post, reflexo, semReflexo } from './visual.js';
 import { createRacer, createItemModel, createItemBox, createBubble, setLite, setLight } from './racers.js';
@@ -147,7 +147,7 @@ function setVP(rt, x, y, w, h) { if (rt) rt.viewport.set(x, y, w, h); else rende
 function setSC(rt, x, y, w, h) { if (rt) rt.scissor.set(x, y, w, h); else renderer.setScissor(x, y, w, h); }
 
 // ---------- eventos da corrida ----------
-const FXMAP = { hit: 'hit', boost: 'boost', mini: 'mini', land: 'land', wall: 'bump', finish: 'finish', finallap: 'final', itemready: 'item' };
+const FXMAP = { hit: 'hit', boost: 'boost', mini: 'mini', nitro: 'nitro', nitrofull: 'full', land: 'land', wall: 'bump', finish: 'finish', finallap: 'final', itemready: 'item' };
 function near(o) { // volume pela distância à câmera mais próxima
   if (!o || !S) return 1; let b = 1e9; for (const c of S.cams) b = Math.min(b, Math.hypot(c.cam.position.x - o.x, c.cam.position.z - o.z)); return clamp(1.15 - b / 60, 0, 1);
 }
@@ -165,13 +165,14 @@ function onRace(t, r, d) {
     case 'use': snd({ cafe: 'boost', termica: 'boost', chinelo: 'chinelo', coco: 'throw', jaca: 'jaca', guarda: 'shield' }[d] || d, d === 'pamonha' || d === 'apagao' ? null : r); if (d === 'apagao') for (const q of S.race.racers) if (q.pid && q.dark > 0) ui.toast(q.pid, 'APAGÃO!', 'bad'); if (d === 'pamonha' && S.cams[0]) S.cams.forEach(c => { if (c.r && Math.hypot(c.r.x - r.x, c.r.z - r.z) < 30) c.shake = .7; }); break;
     case 'smash': snd(d.type === 'jaca' ? 'splash' : 'coco', d); break; case 'bounce': snd('coco', d, .7); break; case 'shieldbreak': snd('shieldbreak', r); break;
     case 'scored': if (me && d) ui.toast(r.pid, 'Pegou ' + d.name + '!', 'good'); if (d && d.pid && r) ui.toast(d.pid, r.name + ' te acertou', 'bad'); break;
+    case 'nitrofull': if (me) { audio.sfx('itemready', { vol: .8 }); ui.toast(r.pid, 'NITRO CHEIO!', 'item'); } break; case 'nitro': if (me) ui.toast(r.pid, 'NITRO!', 'good'); break;
     case 'startboost': ui.toast(r.pid, 'LARGADA TURBO!', 'good'); break; case 'trick': if (me) ui.toast(r.pid, 'MANOBRA!', 'good'); break;
     case 'lap': if (me) audio.sfx('lap'); break;
     case 'finallap': if (me) { ui.final(r.pid); audio.sfx('final'); if (!S.fin) { S.fin = true; audio.finalLap(true); } } break;
     case 'finish': if (me) audio.sfx('finish'); break;
   }
 }
-const hudOf = r => ({ place: r.place, lap: r.lap, laps: LAPS, item: r.item, uses: r.uses, roll: r.rollT > 0, level: r.level, done: r.done });
+const hudOf = r => ({ place: r.place, lap: r.lap, laps: LAPS, item: r.item, uses: r.uses, roll: r.rollT > 0, level: r.level, nt: Math.round((r.nitroT > 0 ? r.nitroT / NITRO.dura : r.nitro >= 1 ? 1 : Math.min(.98, r.nitro)) * 50) / 50, on: r.nitroT > 0, done: r.done });
 
 // ---------- lobby ----------
 const plist = () => [...players.values()].map(p => ({ pid: p.pid, name: p.name, char: p.char, ready: p.ready, color: p.color, points: points.get(p.pid) || 0 }));
@@ -185,16 +186,16 @@ const freeChar = () => { const used = [...players.values()].map(p => p.char); co
 function addPlayer(pid, name) {
   let p = players.get(pid); if (p) { p.name = name || p.name; p.gone = false; pushState(); return p; }
   if (players.size >= MAX_PLAYERS) return null; const used = [...players.values()].map(p => p.color), color = PCOLORS.find(c => !used.includes(c));
-  p = { pid, name: name || 'Jogador', char: freeChar(), ready: false, color, in: { s: 0, d: 0, b: 0, i: 0 }, n: -1 }; players.set(pid, p); audio.sfx('join'); pushState(); return p;
+  p = { pid, name: name || 'Jogador', char: freeChar(), ready: false, color, in: { s: 0, d: 0, b: 0, i: 0, a: 0, x: 0 }, n: -1 }; players.set(pid, p); audio.sfx('join'); pushState(); return p;
 }
-function dropPlayer(pid) { const p = players.get(pid); if (!p) return; if (phase === 'race' && p.racing) { p.gone = true; const r = p.racing; r.in = { s: 0, d: 0, b: 0, i: r.in.i }; r.aiTake = true; } else { players.delete(pid); pushState(); } }
+function dropPlayer(pid) { const p = players.get(pid); if (!p) return; if (phase === 'race' && p.racing) { p.gone = true; const r = p.racing; r.in = { s: 0, d: 0, b: 0, i: r.in.i, a: 0, x: r.in.x }; r.aiTake = true; } else { players.delete(pid); pushState(); } }
 net.on('room', r => { room = r; pushState(); });
 net.on('join', ({ pid, name }) => { const p = addPlayer(pid, name); if (p && p.racing && phase === 'race') { p.racing.aiTake = false; p.racing.in = p.in; } });
 net.on('leave', ({ pid }) => dropPlayer(pid));
-net.on('conn', ({ pid, on }) => { const p = players.get(pid); if (!p) return; if (!on) { p.in.s = p.in.d = p.in.b = 0; } if (p.racing && !p.gone) { p.racing.aiTake = !on; p.racing.in = on ? p.in : { ...p.in }; if (on) p.racing.pi = p.in.i; } });
+net.on('conn', ({ pid, on }) => { const p = players.get(pid); if (!p) return; if (!on) { p.in.s = p.in.d = p.in.b = p.in.a = 0; } if (p.racing && !p.gone) { p.racing.aiTake = !on; p.racing.in = on ? p.in : { ...p.in }; if (on) { p.racing.pi = p.in.i; p.racing.px = p.in.x; } } });
 net.on('msg', (pid, d) => {
   const p = players.get(pid); if (!p || !d) return;
-  if (d.k === 'in') { if (typeof d.n === 'number') { if (d.n < p.n && p.n - d.n < 1000) return; p.n = d.n; } p.in.s = clamp(+d.s || 0, -1, 1); p.in.d = d.d ? 1 : 0; p.in.b = d.b ? 1 : 0; if (typeof d.i === 'number') p.in.i = d.i; return; }
+  if (d.k === 'in') { if (typeof d.n === 'number') { if (d.n < p.n && p.n - d.n < 1000) return; p.n = d.n; } p.in.s = clamp(+d.s || 0, -1, 1); p.in.d = d.d ? 1 : 0; p.in.b = d.b ? 1 : 0; p.in.a = d.a ? 1 : 0; if (typeof d.x === 'number') p.in.x = d.x; if (typeof d.i === 'number') p.in.i = d.i; return; }
   if (d.k === 'char' && phase === 'lobby' && CHARS.some(c => c.id === d.id)) { p.char = d.id; audio.sfx('click'); pushState(); }
   else if (d.k === 'ready' && phase === 'lobby') { p.ready = !!d.v; if (d.v) audio.sfx('ready'); pushState(); }
   else if (pid !== leader()) return;
@@ -211,7 +212,7 @@ function startRace() {
   const used = P.map(p => p.char), fill = bots().filter(b => !used.includes(b.char)).concat(bots()).slice(0, RACERS - P.length).sort(() => Math.random() - .5);
   const grid = fill.concat(P.slice().sort(() => Math.random() - .5).map(p => ({ id: p.pid, pid: p.pid, char: p.char, name: p.name, color: p.color })));
   buildStage(trackId, grid, { skill: .55 }); const lay = layout(P.length); setCams([]);
-  const cams = []; P.forEach((p, i) => { p.racing = S.race.racers.find(r => r.pid === p.pid); p.in.i = p.in.i || 0; p.racing.in = p.in; p.racing.pi = p.in.i; cams.push({ r: p.racing, vp: lay[i] }); });
+  const cams = []; P.forEach((p, i) => { p.racing = S.race.racers.find(r => r.pid === p.pid); p.in.i = p.in.i || 0; p.racing.in = p.in; p.racing.pi = p.in.i; p.in.x = p.in.x || 0; p.racing.px = p.in.x; cams.push({ r: p.racing, vp: lay[i] }); });
   if (P.length === 3 || P.length === 5 || P.length === 7) cams.push({ vp: layout(P.length + 1)[P.length], show: true }); setCams(cams);
   ui.race({ views: P.map((p, i) => ({ pid: p.pid, name: p.name, color: p.color, char: p.char, x: lay[i][0], y: lay[i][1], w: lay[i][2], h: lay[i][3] })), track: S.track, laps: LAPS });
   audio.finalLap(false); audio.music(trackId); pushState(); S.race.start(); S.endT = null; S.slow = 0; applyPace();
@@ -226,11 +227,22 @@ let asking = false; function askStart(next) { if (asking || phase === 'race') re
 ui.on('start', () => phase === 'results' ? askStart(true) : askStart()); ui.on('track', pickTrack); ui.on('again', () => { if (phase === 'results') askStart(true); }); ui.on('lobby', () => toLobby()); ui.on('click', () => audio.sfx('click')); ui.on('solo', () => { addPlayer('kb', 'Controle'); askStart(); });
 
 // ---------- teclado ----------
-const K = {}; const kbIn = () => { const p = players.get('kb'); if (!p) return; p.in.s = (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0); p.in.d = K.Space || K.ShiftLeft || K.ShiftRight ? 1 : 0; p.in.b = K.ArrowDown || K.KeyS ? 1 : 0; };
-addEventListener('keydown', e => { audio.unlock(); if (phase === 'race' && players.has('kb')) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (!e.repeat && (e.code === 'KeyX' || e.code === 'Enter' || e.code === 'ArrowUp')) players.get('kb').in.i++; } if (e.code === 'Escape' && phase !== 'lobby') { players.delete('kb'); toLobby(); } K[e.code] = 1; kbIn(); });
+const K = {}; const kbIn = () => { const p = players.get('kb'); if (!p) return; p.in.s = (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0); p.in.d = K.Space || K.ShiftLeft || K.ShiftRight ? 1 : 0; p.in.b = K.ArrowDown || K.KeyS ? 1 : 0; p.in.a = K.ArrowUp || K.KeyW ? 1 : 0; }; // setas ou WASD, espaço derrapa, X/Enter usa item, C usa nitro
+addEventListener('keydown', e => { audio.unlock(); if (phase === 'race' && players.has('kb')) { if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (!e.repeat && (e.code === 'KeyX' || e.code === 'Enter')) players.get('kb').in.i++; if (!e.repeat && (e.code === 'KeyC' || e.code === 'KeyN')) players.get('kb').in.x++; } if (e.code === 'Escape' && phase !== 'lobby') { players.delete('kb'); toLobby(); } K[e.code] = 1; kbIn(); });
 addEventListener('keyup', e => { K[e.code] = 0; kbIn(); }); addEventListener('blur', () => { for (const k in K) K[k] = 0; kbIn(); }); addEventListener('pointerdown', () => audio.unlock());
-// a TV pode segurar o som até alguém apertar algo: avisa, e o primeiro OK só liga o som
-const mute = document.createElement('div'); mute.style.cssText = 'position:absolute;left:50%;top:2.2vh;transform:translateX(-50%);z-index:45;background:#1a1033;color:#ffc72c;border:.35vh solid #6a3fff;border-radius:1.6vh;padding:1.2vh 3vh;font:800 2.6vh Mont,sans-serif;display:none'; mute.textContent = 'Aperte OK no controle para ligar o som'; document.body.appendChild(mute);
+// ---------- notebook como console ----------
+// tela sempre acesa: quem joga usa o celular, então o computador acharia que não tem ninguém
+let luz = null, pedindo = false; const acordado = async () => { if (luz || pedindo || document.hidden || !navigator.wakeLock) return; pedindo = true; try { luz = await navigator.wakeLock.request('screen'); luz.addEventListener('release', () => { luz = null; }); } catch (e) { /* tenta de novo no próximo ciclo */ } pedindo = false; };
+document.addEventListener('visibilitychange', acordado); setInterval(acordado, 5000); acordado();
+const cheia = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
+const bCheia = document.createElement('button'); bCheia.className = 'cheia'; bCheia.innerHTML = 'Tela cheia <b>F</b>'; bCheia.addEventListener('click', () => { cheia(); bCheia.blur(); }); document.body.appendChild(bCheia);
+const teclas = document.createElement('div'); teclas.className = 'teclas'; teclas.innerHTML = '<span><b>↑</b> acelera</span><span><b>← →</b> vira</span><span><b>↓</b> freia</span><span><b>Espaço</b> derrapa</span><span><b>X</b> item</span><span><b>C</b> nitro</span>'; document.body.appendChild(teclas);
+const barra = () => { bCheia.style.display = phase === 'lobby' && !document.fullscreenElement && document.documentElement.requestFullscreen ? '' : 'none'; teclas.style.display = phase === 'race' && players.has('kb') && S && S.race.time < 7 ? '' : 'none'; };
+setInterval(barra, 400); document.addEventListener('fullscreenchange', barra); barra();
+addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey) cheia(); });
+let curT = 0; const cursor = () => { document.documentElement.style.cursor = ''; clearTimeout(curT); curT = setTimeout(() => { document.documentElement.style.cursor = 'none'; }, 2500); }; addEventListener('mousemove', cursor); cursor();
+// o navegador segura o som até alguém clicar ou apertar uma tecla: avisa, e o primeiro Enter só liga o som
+const mute = document.createElement('div'); mute.style.cssText = 'position:absolute;left:50%;top:2.2vh;transform:translateX(-50%);z-index:45;background:#1a1033;color:#ffc72c;border:.35vh solid #6a3fff;border-radius:1.6vh;padding:1.2vh 3vh;font:800 2.6vh Mont,sans-serif;display:none'; mute.textContent = 'Clique na tela ou aperte Enter para ligar o som'; document.body.appendChild(mute);
 let muteOff = false; const checkMute = () => { if (audio.blocked && audio.tryUnlock) audio.tryUnlock(); mute.style.display = audio.blocked && !muteOff && phase !== 'race' ? 'block' : 'none'; };
 setInterval(checkMute, 1500);
 addEventListener('keydown', e => { if (mute.style.display === 'block' && (e.key === 'Enter' || e.keyCode === 13)) { muteOff = true; mute.style.display = 'none'; audio.unlock(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
@@ -248,8 +260,9 @@ function tick(dt) {
   if (phase === 'race') {
     hudT += dt; const send = hudT > .1; if (send) hudT = 0; let slot = 0, all = true;
     for (const p of players.values()) { const r = p.racing; if (!r) continue; if (!r.done && !p.gone) all = false;
-      const h = hudOf(r); ui.hud(p.pid, { ...h, time: r.done ? r.time : R.time, wrong: r.wrongT > .8, speedN: Math.abs(r.v) / 28, boost: r.boostT > 0 || r.frevo > 0, dark: r.dark > 0 });
-      if (slot < 8) audio.engine(slot++, r.done ? null : { speedN: Math.abs(r.v) / 28, drift: !!r.drift, boost: r.boostT > 0, air: r.air, off: r.off, level: r.level, throttle: r.in.b || r.spinT ? 0 : clamp(1.15 - r.v / r.top, 0, 1), slope: r.slope || 0 });
+      const h = hudOf(r); ui.hud(p.pid, { ...h, time: r.done ? r.time : R.time, wrong: r.wrongT > .8, speedN: Math.abs(r.v) / 28, boost: r.boostT > 0 || r.frevo > 0, dark: r.dark > 0, rev: R.phase === 'count' ? r.rev : null, green: r.green });
+      if (slot < 8) audio.engine(slot++, r.done ? null : { speedN: R.phase === 'count' ? r.rev * .5 : Math.abs(r.v) / 28, drift: !!r.drift, boost: r.boostT > 0, air: r.air, off: r.off, level: r.level, throttle: r.in.b || r.spinT || !(r.in.a || r.in.d) ? 0 : clamp(1.15 - r.v / r.top, 0, 1), slope: r.slope || 0 });
+      if (r.idle > 1.6 && R.phase === 'race' && Math.abs(r.v) < 4 && !r.aiTake && !(p.dicaT > R.time - 4 && p.dicaT <= R.time)) { p.dicaT = R.time; ui.toast(p.pid, p.pid === 'kb' ? 'SEGURE A SETA PARA CIMA' : 'SEGURE O ACELERADOR', 'item'); }
       if (r.place !== p.lastPlace) { if (p.lastPlace && R.time > 4 && !r.done && players.size <= 2) audio.sfx(r.place < p.lastPlace ? 'place_up' : 'place_down', { vol: .5 }); p.lastPlace = r.place; }
       if (send) { const j = JSON.stringify(h); if (j !== p.lastHud || (p.hudN = (p.hudN || 0) + 1) > 15) { p.lastHud = j; p.hudN = 0; net.send(p.pid, { k: 'hud', ...h, cd: R.phase === 'count' ? R.cd : null }); } } }
     if (send) ui.minimap(R.racers.map(r => ({ x: r.x, z: r.z, color: r.color, char: r.char, human: !!r.pid })));

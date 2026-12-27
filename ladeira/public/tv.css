@@ -84,7 +84,24 @@ canvas,img{display:block}
 .lp b{font:italic 800 3.7em/1 Mont;color:var(--sol)}.lp b em{font-size:.62em;color:#fff}
 .tm{font:800 2.3em/1 Mont;left:9em;top:6.2em;text-shadow:0 .08em .1em var(--ink),0 0 .3em var(--ink)}
 .v.r .tm{left:auto;right:9em}
-.dr{left:50%;bottom:5em;margin-left:-14em;width:28em;height:2.4em;display:flex;opacity:0;transition:opacity .15s}
+/* conta-giros da largada */
+.gi{left:50%;bottom:1.6em;width:30em;margin-left:-15em;text-align:center;display:none}
+.gi.on{display:block}
+.gi svg{display:block;width:100%;filter:drop-shadow(0 .5em 0 rgba(26,16,51,.6))}
+.gi .ag{transform-origin:100px 104px}
+.gi b{display:inline-block;margin-top:.3em;padding:.15em .7em;border-radius:.4em;background:var(--ink);color:#fff;font:800 1.55em/1.35 Mont;white-space:nowrap}
+.gi.ok .vd{stroke:#c8ff4a;stroke-width:28}
+.gi.boa{animation:boa .9s both}.gi.fim{animation:some .35s both}
+@keyframes boa{0%{transform:none}25%{transform:scale(1.25)}75%{transform:scale(1.15);opacity:1}100%{transform:scale(1.4);opacity:0}}
+@keyframes some{to{opacity:0;transform:translateY(2em)}}
+.cheia{position:absolute;left:2rem;top:2rem;z-index:30;cursor:pointer;font:800 1.9rem/1 Mont;color:#fff;background:rgba(26,16,51,.85);border:.3rem solid #6a3fff;border-radius:1.2rem;padding:1rem 1.6rem}.cheia b,.teclas b{display:inline-block;background:#fff;color:#1a1033;border-radius:.5rem;padding:.3rem .8rem;margin-left:.6rem}
+.teclas{position:absolute;left:0;right:0;top:2.4rem;z-index:30;text-align:center;font:800 2.1rem/1 Mont;color:#fff}.teclas span{display:inline-block;background:rgba(26,16,51,.85);border-radius:1rem;padding:1rem 1.4rem;margin:0 .5rem}.teclas b{margin:0 .4rem 0 0}
+.nt{left:50%;bottom:2.2em;margin-left:-17em;width:34em;height:3.4em;border-radius:.7em;background:rgba(26,16,51,.78);border:.35em solid var(--ink);overflow:hidden;transform:skewX(-18deg)}
+.nt i{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#6a3fff,#00bfff);transform:scaleX(0);transform-origin:0 0;transition:transform .14s linear}
+.nt b{position:absolute;left:0;right:0;top:0;text-align:center;font:italic 800 2em/1.35 Mont;text-transform:uppercase;color:#fff;transform:skewX(18deg)}
+.nt.ok{border-color:#fff;animation:cheio .5s ease-in-out infinite alternate}.nt.ok i,.nt.on i{background:linear-gradient(90deg,#ff8a1f,#ffc72c)}.nt.ok b,.nt.on b{color:var(--ink)}
+@keyframes cheio{to{filter:brightness(1.3)}}
+.dr{left:50%;bottom:6.4em;margin-left:-14em;width:28em;height:2.4em;display:flex;opacity:0;transition:opacity .15s}
 .dr.on{opacity:1}
 .dr p{flex:1 1 0;margin:0 .25em;border-radius:.6em;background:rgba(26,16,51,.75);border:.35em solid var(--ink);overflow:hidden;transform:skewX(-18deg)}
 .dr p q{display:block;quotes:none;width:100%;height:100%;transform:scaleX(0);transform-origin:0 0;transition:transform .12s}

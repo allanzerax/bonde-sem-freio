@@ -4,6 +4,10 @@ import { SHOULDER } from './track.js';
 const G = 30, R = 1.15, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), rnd = (a, b) => a + Math.random() * (b - a);
 export const DRIFT_T = [0.75, 1.7, 3.0], DRIFT_BOOST = [0, 0.7, 1.25, 2.0];
+export const NITRO = { enche: 5.2, dura: 2.6 }; // carga de derrapagem para encher a barra; segundos de nitro
+// conta-giros da largada: segurar sobe, soltar desce; no verde quando sai o "Desce!" = turbo. Quem tem mais arrancada tem verde maior
+export const GIRO = { sobe: 0.72, desce: 0.85 }, verde = ace => { const w = 0.08 + 0.032 * ace; return [0.74 - w / 2, 0.74 + w / 2]; };
+const SOLTO = 6.5; // m/s perdidos por segundo sem acelerar (do máximo até parar leva uns 4 s)
 // peso de cada item por faixa: líder, meio, fundo
 const ODDS = {
   jaca:[34,12,2], coco:[24,20,6], guarda:[26,14,4], cafe:[14,20,14], chinelo:[0,20,18],
@@ -19,9 +23,9 @@ export class Race {
       const p = track.at(s, lat);
       return { ...e, k, st, x: p.x, y: p.y, z: p.z, h: p.heading, dir: p.heading, v: 0, vy: 0, air: false, ground: p.y, slope: 0, roll: 0,
         top: 24.6 + st.vel * 0.55, acc: 8 + st.ace * 2.1, turn: 1.2 + st.cur * 0.06, mass: 0.7 + st.peso * 0.14,
-        in: { s: 0, d: 0, b: 0, i: 0 }, pd: 0, pi: 0, steer: 0, drift: 0, charge: 0, level: 0, boostT: 0, spinT: 0, safeT: 0,
+        in: { s: 0, d: 0, b: 0, i: 0, a: 0, x: 0 }, pd: 0, pi: 0, px: 0, nitro: 0, nitroT: 0, rev: 0, green: verde(st.ace), idle: 0, steer: 0, drift: 0, charge: 0, level: 0, boostT: 0, spinT: 0, safeT: 0,
         shield: 0, frevo: 0, dark: 0, item: null, uses: 0, rollT: 0, prog: s, best: s, idx: -1, s: ((s % 1) + 1) % 1, lat, hw: 8, lap: 1, place: k + 1,
-        done: false, time: 0, wrongT: 0, off: false, pressT: -9, event: null, trick: false, wallT: 0, landT: 0, kx: 0, kz: 0,
+        done: false, time: 0, wrongT: 0, off: false, event: null, trick: false, wallT: 0, landT: 0, kx: 0, kz: 0,
         ai: { lat: rnd(-3, 3), t: 0, use: 0, drift: 0, sk: rnd(-0.05, 0.05) } };
     });
     this.boxes = [];
@@ -51,10 +55,8 @@ export class Race {
     if (go) { this._entities(dt); this._boxes(dt); this._places(); }
   }
   _launch(r) {
-    const held = this.clock - r.pressT;
     if (!r.pid) { if (Math.random() < 0.45) this._boost(r, 0.8); return; }
-    if (r.in.d && held < 1.15) { this._boost(r, 1.3); this.on('startboost', r); }
-    else if (r.in.d && held > 2) { r.v = 0; this._spin(r, true); }
+    if (r.rev >= r.green[0] && r.rev <= r.green[1]) { this._boost(r, 1.4); this.on('startboost', r); }
   }
   _boost(r, t) { r.boostT = Math.max(r.boostT, t); r.event = 'boost'; this.on('boost', r, t); }
   _spin(r, force) {
@@ -73,22 +75,25 @@ export class Race {
   }
   _move(r, dt, go) {
     const I = r.in, T = this.track;
-    const dPress = I.d && !r.pd; if (dPress) r.pressT = this.clock; const dRel = !I.d && r.pd; r.pd = I.d;
+    const dPress = I.d && !r.pd; const dRel = !I.d && r.pd; r.pd = I.d;
+    r.nitroT = Math.max(0, r.nitroT - dt);
     r.boostT = Math.max(0, r.boostT - dt); r.safeT = Math.max(0, r.safeT - dt); r.shield = Math.max(0, r.shield - dt);
     if (r.frevo > 0) { r.frevo -= dt; if (r.frevo <= 0) { r.frevo = 0; this.on('frevoend', r); } }
     r.dark = Math.max(0, r.dark - dt); r.landT = Math.max(0, r.landT - dt); r.wallT = Math.max(0, r.wallT - dt);
     if (r.rollT > 0) { r.rollT -= dt; if (r.rollT <= 0) { r.item = this._pick(r); r.uses = r.item === 'termica' ? 3 : 1; r.ai.use = rnd(0.8, 5); this.on('itemready', r); } }
     if (I.i !== r.pi) { r.pi = I.i; if (go && r.item && !r.spinT && !r.done) this._use(r); }
-    if (!go) { r.steer = damp(r.steer, I.s, 10, dt); return; }
+    if (I.x !== r.px) { r.px = I.x; if (go && r.nitro >= 1 && !r.spinT && !r.done) { r.nitro = 0; r.nitroT = NITRO.dura; this._boost(r, NITRO.dura); this.on('nitro', r); } }
+    if (!go) { r.rev = clamp(r.rev + (I.a ? GIRO.sobe : -GIRO.desce) * dt, 0, 1); r.steer = damp(r.steer, I.s, 10, dt); return; }
     r.steer = damp(r.steer, clamp(I.s, -1, 1), 16, dt);
     const spin = r.spinT > 0; if (spin) { r.spinT += dt / 1.15; if (r.spinT >= 1) r.spinT = 0; }
     // velocidade
-    const boost = r.boostT > 0, fast = r.frevo > 0;
+    const boost = r.boostT > 0, fast = r.frevo > 0, gas = I.a || I.d || boost || r.done; // derrapar já conta como acelerar
+    r.idle = gas || I.b ? 0 : r.idle + dt;
     let top = r.top * (1 - r.slope * 0.7) * (r.done ? 0.8 : 1) * (r.mul || 1);
     if (fast) top *= 1.24; if (boost) top *= 1.36; if (r.dark > 0) top *= 0.84;
     if (r.off && !boost && !fast) top *= 0.62;
-    if (I.b) top = -5; if (spin) top = 3;
-    const a = spin ? 26 : r.v > top ? (I.b ? 34 : r.off ? 26 : 13) : boost ? 52 : r.acc * (r.v < 10 ? 1.5 : 1) * clamp(1.15 - r.v / Math.max(1, top) * 0.6, 0.4, 1.2);
+    if (!gas) top = 0; if (I.b) top = -5; if (spin) top = 3;
+    const a = spin ? 26 : r.v > top ? (I.b ? 34 : !gas ? (r.off ? 14 : SOLTO) : r.off ? 26 : 13) : boost ? 52 : r.acc * (r.v < 10 ? 1.5 : 1) * clamp(1.15 - r.v / Math.max(1, top) * 0.6, 0.4, 1.2);
     r.v += clamp(top - r.v, -a * dt, a * dt);
     // pulinho e derrapagem
     if (dPress && !spin) {
@@ -97,7 +102,8 @@ export class Race {
     }
     if (I.d && !r.drift && !r.air && !spin && r.v > 12 && Math.abs(r.steer) > 0.22) { r.drift = Math.sign(r.steer); r.charge = 0; r.level = 0; }
     if (r.drift) {
-      r.charge += dt * (0.72 + 0.55 * clamp(r.steer * r.drift, -0.4, 1));
+      const q = dt * (0.72 + 0.55 * clamp(r.steer * r.drift, -0.4, 1)); r.charge += q;
+      if (r.nitro < 1 && !r.nitroT && !r.done) { r.nitro = Math.min(1, r.nitro + q / NITRO.enche); if (r.nitro >= 1) this.on('nitrofull', r); }
       const l = r.charge > DRIFT_T[2] ? 3 : r.charge > DRIFT_T[1] ? 2 : r.charge > DRIFT_T[0] ? 1 : 0;
       if (l > r.level) this.on('mini', r, l); r.level = l;
       if (!I.d || dRel || r.v < 9) { if (r.level && r.v >= 9) this._boost(r, DRIFT_BOOST[r.level]); r.drift = 0; r.charge = 0; r.level = 0; }
@@ -105,6 +111,7 @@ export class Race {
     // direção
     const grip = r.air && !r.hop ? 0.35 : 1, sf = clamp(r.v / 9, -0.6, 1);
     let rate = r.drift ? r.drift * (r.turn * 0.98 + r.steer * r.drift * 0.72) : r.steer * r.turn * (1.1 - 0.12 * clamp(r.v / 30, 0, 1.3));
+    if (!gas && !I.b) rate *= 1.14; // soltar o acelerador fecha mais a curva
     if (spin) rate *= 0.2;
     r.h = wrap(r.h - rate * grip * sf * dt);
     r.dir = r.dir + wrap(r.h - r.dir) * (1 - Math.exp(-(r.drift ? 5.2 : 11) * dt));
@@ -221,7 +228,7 @@ export class Race {
     L.forEach((r, i) => { r.place = i + 1; }); this.order = L;
   }
   _ai(r, dt) {
-    const A = r.ai, T = this.track, I = r.in; if (this.phase !== 'race') { I.s = 0; I.d = 0; return; }
+    const A = r.ai, T = this.track, I = r.in; I.a = 1; if (this.phase !== 'race') { I.s = 0; I.d = 0; return; }
     A.t -= dt; if (A.t <= 0) { A.t = rnd(1.2, 3.2); A.lat = rnd(-0.55, 0.55) * r.hw; A.wob = rnd(-0.12, 0.12) * (1 - this.skill);
       // sem item: mira num isopor à frente
       if (!r.item && r.rollT <= 0) for (const s of T.boxes) { let d = s - r.s; d -= Math.floor(d); if (d * T.length < 60) A.lat = (Math.floor(rnd(0, 5)) - 2) * r.hw * 0.4; } }
@@ -236,6 +243,8 @@ export class Race {
     let ref = null; for (const h of this.racers) if (h.pid && !h.done && (!ref || h.prog > ref.prog)) ref = h;
     const gap = ref ? (r.prog - ref.prog) * T.length : 0;
     r.mul = r.pid ? 0.95 : clamp(0.93 + this.skill * 0.07 + A.sk - clamp(gap, -120, 120) * 0.0009, 0.82, 1.08);
+    if (!r.pid && !r.nitroT) r.nitro = Math.min(1, r.nitro + dt * 0.02); // adversários derrapam pouco: enchem também com o tempo
+    if (r.nitro >= 1 && !r.done && !r.drift && !r.boostT && !r.off && Math.abs(q0.curv) < 0.012 && Math.random() < dt * 0.8) I.x++;
     if (r.item && !r.done) { A.use -= dt; if (A.use <= 0) {
       const id = r.item; let ok = true;
       if (id === 'coco') { ok = this.racers.some(o => { if (o === r) return false; const dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz); return d < 45 && Math.abs(wrap(Math.atan2(dx, dz) - r.h)) < 0.12; }); }
