@@ -21,7 +21,7 @@ class F:  # campo + caixa que o contém
             if k <= 0: return np.maximum(x, y)
             h = np.maximum(k - abs(x-y), 0) / k; return np.maximum(x, y) + h*h*k*.25
         return F(f, a.lo, a.hi)
-    def cap(a, b, k=0.): return a.cut(F(lambda p: -b(p), b.lo, b.hi), k)
+    def cap(a, b, k=0.): r = a.cut(F(lambda p: -b(p), b.lo, b.hi), k); return F(r.f, np.maximum(a.lo, b.lo), np.minimum(a.hi, b.hi))
     def grow(a, r): return F(lambda p: a(p) - r, a.lo - abs(r), a.hi + abs(r))
     def shell(a, t): return F(lambda p: abs(a(p)) - t, a.lo - t, a.hi + t)
     def move(a, t, R=None):

@@ -6,18 +6,32 @@ C.piv = dict(tor=(0,.52,-.22), head=(0,1.03,-.2), aL=(.215,.9,-.2), aR=(-.215,.9
 casco = U(ell((0,.33,-.35),(.36,.2,.62)), cap((0,.34,-.1),(0,.24,1.1),.2,.085), box((0,.26,.3),(.2,.09,.75),.08), k=.16)
 casco = casco.u(ell((.36,.29,-.22),(.2,.135,.5)).mir(), .1).u(cap((0,.45,-.52),(0,.5,-.86),.17,.1), .12)
 casco = casco.u(cap((.22,.46,.3),(.27,.5,-.42),.06,.075).mir(), .1)
-poco = ell((0,.66,-.14),(.255,.4,.42)); casco = casco.cut(poco, .04)
+casco = casco.u(ell((0,.43,.34),(.275,.17,.36)), .1).u(ell((0,.55,.43),(.12,.11,.18)), .09)  # capô alto: esconde os joelhos e segura o painel
+cheio = casco  # antes de abrir a cabine: serve de molde para os adesivos
+poco = ell((0,.68,-.17),(.25,.42,.4)); tunel = ell((0,.43,.16),(.226,.142,.54)); casco = casco.cut(poco, .03).cut(tunel, .02)
 entr = box((.42,.3,.24),(.1,.065,.13),.05).mir(); casco = casco.cut(entr, .03)
 C.add('carro', casco, VERDE, 'tinta', .0105, 9000)
 C.add('carro', entr.grow(-.006).cap(box((0,.3,.17),(.7,.2,.1),.01)), PRETO, 'fosco', .012, 300, False)
 # faixas creme e vermelha por cima da pintura
-corta = box((0,.5,.72),(.085,.5,.47),.01)
-C.add('carro', casco.grow(.006).cap(corta), CREME, 'tinta', .009, 1800, False)
-C.add('carro', casco.grow(.0075).cap(box((.105,.5,.72),(.012,.5,.47),.004).mir()), VERM, 'tinta', .007, 1400, False)
+def cola(orig, dirs, nu, nv, cor, alt, part='carro', fin='tinta'):  # projeta uma malha nu x nv na lataria
+    O, D = A(orig), A(dirs); D = D/np.linalg.norm(D, axis=1, keepdims=True); a, b = np.zeros(len(O)), np.full(len(O), .7)
+    for _ in range(26): m = (a+b)/2; dentro = cheio(O + D*m[:,None]) < 0; a, b = np.where(dentro, m, a), np.where(dentro, b, m)
+    V = O + D*a[:,None]; e = .004; N = np.stack([cheio(V+d) - cheio(V-d) for d in np.eye(3)*e], 1); N /= np.linalg.norm(N, axis=1, keepdims=True); V = V + N*alt
+    T = [t for i in range(nu-1) for j in range(nv-1) for q in [i*nv+j] for t in ([q,q+1,q+nv+1],[q,q+nv+1,q+nv])]; T = np.array(T); f = np.cross(V[T[:,1]]-V[T[:,0]], V[T[:,2]]-V[T[:,0]])
+    if (f*N[T[:,0]]).sum() < 0: T = T[:, ::-1]
+    C.malha(part, V, T, cor, fin, N)
+def faixa(s0, s1, nv, cor, alt):
+    O, D = [], []
+    for i in range(90):
+        t = i/89; z = .25 + min(t/.8, 1)*.85; a = max(0, t-.8)/.2*1.75; w = .118 - .05*np.clip((z-.35)/.75, 0, 1)**.8
+        for j in range(nv): O.append(((s0+(s1-s0)*j/(nv-1))*w, .27 if z > .8 else .3, z)); D.append((0, np.cos(a), np.sin(a)))
+    cola(O, D, 90, nv, cor, alt)
+faixa(-.79, .79, 15, CREME, .004)
+for q in (1,-1): faixa(.77*q, q, 5, VERM, .0055)
 C.add('carro', casco.grow(.006).cap(box((.5,.225,-.2),(.2,.022,.7),.005).mir()), CREME, 'tinta', .009, 1400, False)
-C.add('carro', tor((0,.555,-.13),.262,.026, rot(-.07), (1,1.5)), PRETO, 'couro', .008, 900)
+C.add('carro', casco.grow(.012).cap(poco.grow(.028),.012).cut(poco.grow(-.006)).cap(box((0,.7,-.17),(.4,.24,.6),.01)), PRETO, 'couro', .008, 2200, False)
 # banco
-C.add('carro', U(ell((0,.72,-.47),(.2,.3,.07), rot(-.16)), ell((0,.42,-.25),(.2,.07,.24)), k=.08), PRETO, 'couro', .012, 900)
+C.add('carro', U(ell((0,.7,-.46),(.2,.25,.065), rot(-.14)), ell((0,.42,-.25),(.2,.07,.24)), k=.08), PRETO, 'couro', .012, 900)
 # asa dianteira e traseira
 C.add('carro', box((0,.12,1.16),(.52,.018,.13),.016, rot(.1)).u(box((.52,.17,1.13),(.016,.085,.16),.014).mir(), .02), VERM, 'tinta', .009, 1300)
 C.add('carro', box((0,.165,1.08),(.44,.012,.06),.01, rot(.3)), CREME, 'tinta', .009, 500)
@@ -36,10 +50,13 @@ C.add('carro', U(cap((-.16,.945,-.76),(.16,.945,-.76),.026), box((.17,.9,-.76),(
 C.add('carro', box((.24,.76,-.76),(.05,.022,.05),.02).mir(), PRETO, 'fosco', .008, 400)
 C.add('carro', U(cyl((0,.93,-.87),.022,.03,.006), cyl((0,.97,-.87),.034,.016,.01)), OURO, 'metal', .005, 500)
 C.add('carro', tor((0,.72,-.76),.207,.011), VERM, 'tinta', .006, 900)
-# número 7 no bico
-cz = lambda z: .33 + (.36-z)*.07
-C.add('carro', ell((.0,.39,.5),(.1,.02,.115), rot(.115)), VERM, 'tinta', .006, 600)
-C.add('carro', U(cap((-.045,.418,.45),(.045,.418,.45),.013), cap((.045,.418,.45),(-.015,.405,.575),.013)).move((0,0,0)), CREME, 'tinta', .005, 500)
+# número 7 no bico, colado na curva da carroceria
+O = [(.058*r*np.cos(a), .27, .8+.072*r*np.sin(a)) for r in np.linspace(0,1,9) for a in np.linspace(0,2*pi,49)]; cola(O, [(0,1,0)]*len(O), 9, 49, VERM, .0075)
+def reto(p, q, w, n=14):  # traço do 7: faixa entre p e q no plano (x,z)
+    p, q = np.array(p), np.array(q); d = (q-p)/np.linalg.norm(q-p); k = np.array([-d[1], d[0]])*w; O = [(x, .27, z) for i in range(n) for j in (-1,-.33,.33,1) for x, z in [p+(q-p)*i/(n-1)+k*j]]; cola(O, [(0,1,0)]*len(O), n, 4, CREME, .0095)
+reto((-.034,.763), (.034,.763), .0095); reto((.027,.757), (-.012,.845), .0095)
+for z, a0 in ((.6,.55),(1.0,.75),(-.34,1.12)):  # vincos da carroceria
+    for q in (1,-1): O = [(0,.3 if z < .8 else .26, z+j*.0028) for i in range(40) for j in (-1,1)]; D = [(q*np.sin(a), np.cos(a), 0) for i in range(40) for a in [a0+(2.0-a0)*i/39] for j in (0,1)]; cola(O, D, 40, 2, '#07301f', .002, fin='fosco')
 # rodas
 def roda(part, x, y, z, r, w, cor):
     pn = cyl((x,y,z), r, w, .05, Z).cut(cyl((x,y,z), r*.62, w*1.5, .01, Z), .03)
@@ -54,17 +71,24 @@ roda('rf', .62, .24, .76, .24, .1, OURO); roda('rt', .68, .31, -.7, .31, .155, O
 # volante
 Rv = rot(-1.05+pi/2-pi/2); inc = rot(1.0-pi/2+pi/2)
 Vt = rot(-.62+pi/2*0+ -.35); C.add('vol', tor((0,.76,.34),.135,.019, rot(-.95)), PRETO, 'couro', .006, 1100)
-C.add('vol', U(cap((-.12,.76,.34),(.12,.76,.34),.014), ell((0,.76,.34),(.045,.04,.03)), k=.02), OURO, 'metal', .006, 500); C.add('carro', cap((0,.745,.36),(0,.5,.62),.022), '#777d86', 'metal', .009, 200)
+C.add('vol', U(cap((-.12,.76,.34),(.12,.76,.34),.014), ell((0,.76,.34),(.045,.04,.03)), k=.02), OURO, 'metal', .006, 500); # coluna: sai do cubo do volante e entra no painel, preso no capô
+d0 = A((0,-np.cos(.95),np.sin(.95))); cb = A((0,.76,.34)); coluna = cap(cb, cb + d0*.27, .02, .026)
+C.add('carro', coluna, '#777d86', 'metal', .007, 400)
+C.add('carro', cap(cb + d0*.115, cb + d0*.24, .034, .058), PRETO, 'couro', .007, 600)
+painel = box((0,.525,.245),(.145,.045,.03),.028, rot(-.3)); C.add('carro', painel, PRETO, 'couro', .007, 700)
+for x in (-.1,0,.1): C.add('carro', ell(A((x,.535,.212)),(.032,.032,.008), rot(-.3)), CREME if x else VERM, 'tinta', .004, 260)
 # ---------------- CORPO ----------------
 tronco = U(ell((0,.55,-.23),(.19,.13,.16)), ell((0,.7,-.22),(.15,.16,.125)), ell((0,.83,-.205),(.185,.135,.135)), cap((0,.92,-.21),(.185,.905,-.205),.075,.072).mir(), k=.09)
 C.add('tor', tronco, VERDE, 'pano', .008, 3600)
-C.add('tor', tronco.grow(.007).cap(box((0,.82,-.02),(.075,.3,.16),.03), .01), CREME, 'pano', .007, 1000, False)
-C.add('tor', tronco.grow(.009).cap(box((.088,.8,-.05),(.007,.32,.2),.003).mir()), OURO, 'pano', .0055, 900, False)
-C.add('tor', tubo([(0,.62,-.084),(0,.7,-.09),(0,.8,-.064),(0,.93,-.09)],.006).u(ell((0,.915,-.075),(.012,.02,.012))), OURO, 'metal', .004, 500, False)
-C.add('tor', tronco.grow(.016).cap(box((0,.625,-.2),(.4,.024,.4),.01), .012), VERM, 'couro', .007, 1000); C.add('tor', box((0,.625,-.075),(.045,.036,.016),.012), OURO, 'metal', .005, 400)
+C.add('tor', tronco.grow(.012).cap(box((0,.82,-.02),(.078,.3,.16),.01)), CREME, 'pano', .006, 2200, False)
+C.add('tor', tronco.grow(.015).cap(box((.084,.8,-.05),(.0085,.32,.2),.003).mir()), OURO, 'pano', .0045, 2400, False)
+C.add('tor', tronco.grow(.0165).cap(box((0,.78,-.02),(.005,.15,.16),.002)).u(ell((0,.9,-.062),(.011,.019,.01))), OURO, 'metal', .004, 500, False)
+C.add('tor', tronco.grow(.02).cap(box((0,.625,-.2),(.4,.024,.4),.01), .012), VERM, 'couro', .007, 1000); C.add('tor', box((0,.625,-.075),(.045,.036,.016),.012), OURO, 'metal', .005, 400)
 C.add('tor', cap((0,.95,-.21),(0,1.08,-.19),.076,.066), PELE, 'pele', .008, 500)
 C.add('tor', tor((0,.975,-.205),.078,.024, rot(.12), (1,.95)), CREME, 'pano', .006, 800)
-C.add('tor', cap((.12,.66,-.1),(.15,.52,.2),.1,.085).mir().u(cap((.15,.52,.2),(.13,.36,.42),.082,.06).mir(), .05), VERDE, 'pano', .01, 1600)
+perna = U(cap((.095,.525,-.2),(.108,.475,.12),.088,.07), cap((.108,.475,.12),(.092,.405,.37),.066,.05), k=.04).mir()
+C.add('tor', perna, VERDE, 'pano', .01, 1600)
+bota = ell((.09,.405,.43),(.048,.046,.09)).mir(); C.add('tor', bota, VERM, 'couro', .009, 500)
 for s, n in ((1,'aL'),(-1,'aR')):
     o, e, m = A((s*.215,.9,-.2)), A((s*.335,.715,-.02)), A((s*.165,.785,.265))
     br = U(ell(o,(.085,.085,.085)), cap(o,e,.074,.06), cap(e,m,.06,.05), k=.05)
@@ -72,7 +96,7 @@ for s, n in ((1,'aL'),(-1,'aR')):
     d = (m-e)/np.linalg.norm(m-e)
     for i in range(3): br = br.cut(ell(e+d*(.0+i*.05)+A((-s*.035,.035,.01)), (.02,.045,.02)), .03)
     C.add(n, br, VERDE, 'pano', .007, 1900); C.add(n, br.grow(.007).cap(ell(o+A((s*.03,.03,0)),(.09,.075,.075)), .01), CREME, 'pano', .007, 700, False)
-    h = A((s*.13,.77,.33)); C.add(n, cap(e+(m-e)*.62, m+d*.0, .062,.07), VERM, 'couro', .006, 700); C.add(n, cap(e+(m-e)*.58, e+(m-e)*.62, .066), OURO, 'couro', .006, 400)
+    h = A((s*.13,.77,.33)); C.add(n, cap(e+(m-e)*.62, m+d*.0, .062,.07), VERM, 'couro', .006, 700); C.add(n, cap(e+(m-e)*.58, e+(m-e)*.63, .071), OURO, 'couro', .006, 400)
     mao = ell(h+A((s*.028,.012,-.022)),(.052,.055,.055))
     for i in range(4):
         a = -.75+i*.42; c0 = h+A((s*(.018+.012*np.cos(a)), .055-.036*i, .035-.012*i)); mao = mao.u(cap(h+A((s*.045,.04-.03*i,-.005)), c0, .023,.021), .012).u(cap(c0, h+A((-s*.03,.045-.036*i,.012-.016*i)), .021,.018), .01)
@@ -84,7 +108,7 @@ cab = cab.u(ell(hc+A((.09,.075,.155)),(.07,.025,.035), rot(0,.4,-.1)).mir(), .05
 olho = A((.088,.012,.128)); cab = cab.cut(ell(hc+olho+A((0,.002,.045)),(.06,.062,.047), rot(0,.3)).mir(), .03)
 cab = cab.u(U(cap(hc+A((0,.01,.19)),hc+A((0,-.045,.225)),.014,.022), ell(hc+A((.02,-.048,.203)),(.017,.014,.017)).mir(), k=.025), .03)
 cab = cab.u(ell(hc+A((.212,-.005,-.01)),(.028,.055,.038), rot(0,-.3,-.12)).cut(ell(hc+A((.236,.0,.012)),(.016,.034,.02)), .015).mir(), .02)
-bl = A(curva([hc+A((-.078,-.083,.168)),hc+A((-.042,-.106,.194)),hc+A((0,-.112,.203)),hc+A((.045,-.103,.194)),hc+A((.086,-.071,.164))],15))
+bl = A(curva([hc+A((-.078,-.083,.168)),hc+A((-.042,-.106,.194)),hc+A((0,-.112,.203)),hc+A((.045,-.101,.194)),hc+A((.09,-.062,.162))],15))
 cab = cab.u(U(tubo(bl[3:12]+A((0,.0075,-.004)), [.007,.009,.0105,.0115,.0105,.0115,.0105,.009,.007]), tubo(bl[3:12]+A((0,-.012,-.005)), [.007,.010,.0125,.014,.0145,.014,.0125,.010,.007]), k=.004), .014)
 cab = cab.cut(tubo(bl, np.r_[.004,[.0042]*13,.004]), .006).cut(ell(bl[-1]+A((.004,.002,.004)),.009).u(ell(bl[0]+A((-.004,.002,.004)),.009)), .014)
 def pele(V):
@@ -132,22 +156,31 @@ for j in range(m+1):
 VV, TT, KK = [], [], []
 for j in range(m):
     for i in range(n):
+        if abs((i/n+.5)%1-.5) > .29: continue  # atrás o cabelo cobre
         q = [j*n+i, j*n+(i+1)%n, (j+1)*n+(i+1)%n, (j+1)*n+i]; b = len(VV); VV += [V[k] for k in q]; TT += [[b,b+1,b+2],[b,b+2,b+3]]; KK += [hx(VERM) if (i//4 + j//2) % 2 else hx(CREME)]*4
 NN = A([(R @ A((np.sin(a),0,np.cos(a)))) for v in VV for a in [np.arctan2(*( ((R.T @ (v-hc-A((0,.1,-.02))))[[0,2]]) ))]]); C.malha('head', VV, TT, (lambda K: lambda _: A(K))(KK), 'pano', NN)
 C.add('head', U(ell(hc+A((.05,.215,.2)),(.05,.032,.026), rot(0,.2,.5)), ell(hc+A((-.035,.225,.2)),(.05,.032,.026), rot(0,-.2,-.5)), ell(hc+A((.006,.205,.212)),.023), k=.008), VERM, 'pano', .005, 900)
 for s in (1,-1): C.add('head', tor(hc+A((s*.225,-.085,-.005)),.024,.0055, rot(pi/2,.2)), OURO, 'metal', .0035, 500)
 # capa de toalha xadrez: malha com quadros exatos
-nu, nv = 28, 32; P = lambda u, v: (lambda v: A((( (u-.5)*(.36+.42*v**.8) ), .965 - .06*abs(u-.5)*2 - v*.50, -.315 - .13*np.sin(v*1.7) - v*v*.16 + .028*np.sin(u*19+v*2)*v + .055*(abs(u-.5)*2)**2*(1-v*.4))))(max(v,0.))
+nu, nv = 28, 32; P0 = lambda u, v: (lambda v: A((( (u-.5)*(.36+.42*v**.8) ), .965 - .06*abs(u-.5)*2 - v*.50, -.315 - .13*np.sin(v*1.7) - v*v*.16 + .028*np.sin(u*19+v*2)*v + .055*(abs(u-.5)*2)**2*(1-v*.4))))(max(v,0.))
+P = lambda u, v: A(((u-.5)*(.32+.5*v), .985 + .2*np.sin(v*1.9) - .05*(abs(u-.5)*2)**2 + v*(.04*np.sin(v*9+u*2) + .022*np.sin(u*17+v*4)), -.3 - .74*v))  # voando
 VV, TT, KK = [], [], []
 for i in range(nu):
     for j in range(nv):
         b = len(VV); VV += [P(i/nu,j/nv),P((i+1)/nu,j/nv),P((i+1)/nu,(j+1)/nv),P(i/nu,(j+1)/nv)]; TT += [[b,b+1,b+2],[b,b+2,b+3]]
         a, c = (i//2)%2, (j//2)%2; KK += [hx(VERM) if a and c else hx('#f28b7d') if a or c else hx(CREME)]*4
-def nrm(p): e=1e-3; return p
 def Nn(u,v): e=1e-3; q=np.cross(P(u,v+e)-P(u,v-e),P(u+e,v)-P(u-e,v)); return -q/np.linalg.norm(q)
 NN = A([Nn(u,v) for i in range(nu) for j in range(nv) for u,v in ((i/nu,j/nv),((i+1)/nu,j/nv),((i+1)/nu,(j+1)/nv),(i/nu,(j+1)/nv))])
-if NN[:,2].mean() > 0: NN = -NN
+if NN[:,1].mean() < 0: NN = -NN
 fT = np.cross(A(VV[1])-VV[0], A(VV[2])-VV[0]); TT = np.asarray(TT); TT = TT if fT @ NN[0] > 0 else TT[:, ::-1]
 C.malha('capa', VV, TT, (lambda K: lambda _: A(K))(KK), 'pano', NN); C.malha('capa', A(VV)-NN*.006, TT[:, ::-1], (lambda K: lambda _: A(K)*.8)(KK), 'pano', -NN)
 C.add('tor', ell((.12,.965,-.225),(.075,.03,.09)).mir(), VERM, 'pano', .007, 700)
-if __name__ == '__main__': grava(C.faz(float(sys.argv[2]) if len(sys.argv) > 2 else 1), sys.argv[1])
+def confere():  # nada pode atravessar a lataria; o que se apoia tem de encostar
+    rng = np.random.default_rng(1)
+    def sup(f, n=60000): P = f.lo + rng.random((n,3))*(f.hi-f.lo); d = f(P); return P[abs(d) < .006]
+    ok = True
+    for nome, f in (('pernas',perna),('botas',bota),('tronco',tronco),('volante',tor(cb,.135,.019,rot(-.95)))):
+        P = sup(f); d = casco(P); fura = -min(d.min(), 0); bom = fura < .004; ok &= bom; print('OK  ' if bom else 'ERRO', nome, 'entra na lataria %.1f cm' % (fura*100))
+    e = float(casco((cb + d0*.27)[None])[0]); print('OK  ' if e < 0 else 'ERRO', 'coluna presa no capo: %.1f cm para dentro' % (-e*100)); return ok and e < 0
+if __name__ == '__main__':
+    confere(); grava(C.faz(float(sys.argv[2]) if len(sys.argv) > 2 else 1), sys.argv[1])
