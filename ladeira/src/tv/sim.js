@@ -4,7 +4,7 @@ import { SHOULDER } from './track.js';
 const G = 30, R = 1.15, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), rnd = (a, b) => a + Math.random() * (b - a);
 export const DRIFT_T = [0.75, 1.7, 3.0], DRIFT_BOOST = [0, 0.7, 1.25, 2.0];
-export const NITRO = { enche: 5.2, dura: 2.6 }; // carga de derrapagem para encher a barra; segundos de nitro
+export const NITRO = { enche: 5.2, sozinho: 60, dura: 2.6 }; // carga de derrapagem para encher; segundos para encher só andando; duração
 // conta-giros da largada: segurar sobe, soltar desce; no verde quando sai o "Desce!" = turbo. Quem tem mais arrancada tem verde maior
 export const GIRO = { sobe: 0.72, desce: 0.85 }, verde = ace => { const w = 0.08 + 0.032 * ace; return [0.74 - w / 2, 0.74 + w / 2]; };
 export const ABERTURA = 6.5; // segundos de câmera antes do 3, 2, 1 (o acelerador já responde)
@@ -59,6 +59,7 @@ export class Race {
     if (!r.pid) { if (Math.random() < 0.45) this._boost(r, 0.8); return; }
     if (r.rev >= r.green[0] && r.rev <= r.green[1]) { this._boost(r, 1.4); this.on('startboost', r); }
   }
+  _carga(r, q) { if (r.nitro >= 1 || r.nitroT > 0 || r.done) return; r.nitro = Math.min(1, r.nitro + q); if (r.nitro >= 1) this.on('nitrofull', r); }
   _boost(r, t) { r.boostT = Math.max(r.boostT, t); r.event = 'boost'; this.on('boost', r, t); }
   _spin(r, force) {
     if (!force && (r.safeT > 0 || r.frevo > 0)) return false;
@@ -87,6 +88,7 @@ export class Race {
     if (!go) { r.rev = clamp(r.rev + (I.a ? GIRO.sobe : -GIRO.desce) * dt, 0, 1); r.steer = damp(r.steer, I.s, 10, dt); return; }
     r.steer = damp(r.steer, clamp(I.s, -1, 1), 16, dt);
     const spin = r.spinT > 0; if (spin) { r.spinT += dt / 1.15; if (r.spinT >= 1) r.spinT = 0; }
+    if (r.v > 5 && !spin) this._carga(r, dt / NITRO.sozinho); // enche devagar só de andar, igual para todos
     // velocidade
     const boost = r.boostT > 0, fast = r.frevo > 0, gas = I.a || I.d || boost || r.done; // derrapar já conta como acelerar
     r.idle = gas || I.b ? 0 : r.idle + dt;
@@ -104,7 +106,7 @@ export class Race {
     if (I.d && !r.drift && !r.air && !spin && r.v > 12 && Math.abs(r.steer) > 0.22) { r.drift = Math.sign(r.steer); r.charge = 0; r.level = 0; }
     if (r.drift) {
       const q = dt * (0.72 + 0.55 * clamp(r.steer * r.drift, -0.4, 1)); r.charge += q;
-      if (r.nitro < 1 && !r.nitroT && !r.done) { r.nitro = Math.min(1, r.nitro + q / NITRO.enche); if (r.nitro >= 1) this.on('nitrofull', r); }
+      this._carga(r, q / NITRO.enche);
       const l = r.charge > DRIFT_T[2] ? 3 : r.charge > DRIFT_T[1] ? 2 : r.charge > DRIFT_T[0] ? 1 : 0;
       if (l > r.level) this.on('mini', r, l); r.level = l;
       if (!I.d || dRel || r.v < 9) { if (r.level && r.v >= 9) this._boost(r, DRIFT_BOOST[r.level]); r.drift = 0; r.charge = 0; r.level = 0; }
@@ -244,7 +246,6 @@ export class Race {
     let ref = null; for (const h of this.racers) if (h.pid && !h.done && (!ref || h.prog > ref.prog)) ref = h;
     const gap = ref ? (r.prog - ref.prog) * T.length : 0;
     r.mul = r.pid ? 0.95 : clamp(0.93 + this.skill * 0.07 + A.sk - clamp(gap, -120, 120) * 0.0009, 0.82, 1.08);
-    if (!r.pid && !r.nitroT) r.nitro = Math.min(1, r.nitro + dt * 0.02); // adversários derrapam pouco: enchem também com o tempo
     if (r.nitro >= 1 && !r.done && !r.drift && !r.boostT && !r.off && Math.abs(q0.curv) < 0.012 && Math.random() < dt * 0.8) I.x++;
     if (r.item && !r.done) { A.use -= dt; if (A.use <= 0) {
       const id = r.item; let ok = true;
