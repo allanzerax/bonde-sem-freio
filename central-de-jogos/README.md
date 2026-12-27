@@ -6,7 +6,7 @@ Cada jogo tem a sua pasta. Para mexer em um, basta dizer o nome dele.
 |---|---|---|---|---|
 | **Bonde Sem Freio** (cartas) | `bonde-sem-freio/` | `/bonde` | 3 a 12 | No ar |
 | **Ladeira Abaixo** (corrida de kart) | `ladeira-abaixo/` | `/ladeira` | 1 a 8 | No ar |
-| **Tênis de Mesa** (celular vira raquete) | `tenis-de-mesa/` | `/mesa` | 1 a 8 | Em construção, fora do menu |
+| **Tênis de Mesa** (celular vira raquete) | `tenis-de-mesa/` | `/mesa` | 1 a 8 | No ar, em teste |
 
 `menu/` é a tela inicial, onde se escolhe o jogo.
 
