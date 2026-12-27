@@ -1,6 +1,7 @@
 // Modo caprichado (computador): modelos esculpidos, luz de ambiente, sombras reais e materiais físicos.
 import * as THREE from 'three';
 import { mapaGrao, REFL, REFLETE, NUVENS, sombraSuave } from './visual.js';
+export const ALFA = { value: 1 }; // transparência gravada pelos karts (ver render em main.js)
 const M = {}, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ef = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const hdReady = id => !!(M[id] || M[id + '-leve']);
 export async function loadHD(id) {
@@ -16,11 +17,11 @@ export async function loadHD(id) {
 }
 function material(cape) {
   const m = new THREE.MeshPhysicalMaterial({ roughness: .5, metalness: 0, clearcoat: 1, clearcoatRoughness: .1, envMapIntensity: 1, side: THREE.FrontSide });
-  const u = m.userData.u = { uT: { value: 0 }, uV: { value: 0 }, uInv: { value: 0 }, uDark: { value: 0 }, uFlash: { value: 0 }, uCor: { value: new THREE.Color(0, 0, 0) }, uTom: { value: 0 } };
+  const u = m.userData.u = { uT: { value: 0 }, uV: { value: 0 }, uInv: { value: 0 }, uDark: { value: 0 }, uFlash: { value: 0 }, uCor: { value: new THREE.Color(0, 0, 0) }, uTom: { value: 0 }, uAlfa: ALFA };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cor,fin; varying vec4 vC,vF; varying vec3 vO; uniform float uT,uV;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vC=cor; vF=fin; vO=position;` + (cape ? 'float k=max(0.,-position.z); transformed.y+=(sin(uT*11.-k*9.+position.x*3.)*.075+sin(uT*17.-k*14.)*.025)*k*(.35+uV) - (1.-uV)*k*.1; transformed.x+=sin(uT*7.-k*6.)*.07*k;' : ''));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC,vF; varying vec3 vO; uniform float uT,uInv,uDark,uFlash,uTom; uniform vec3 uCor;').replace('#include <color_fragment>', 'vec3 cB=pow(vC.rgb,vec3(2.2)); float vd=smoothstep(.02,.1,cB.g-max(cB.r,cB.b))*uTom; diffuseColor.rgb=mix(cB,uCor*min(1.6,cB.g*4.2),vd); float ao=vC.a;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC,vF; varying vec3 vO; uniform float uT,uInv,uDark,uFlash,uTom,uAlfa; uniform vec3 uCor;').replace('#include <color_fragment>', 'vec3 cB=pow(vC.rgb,vec3(2.2)); float vd=smoothstep(.02,.1,cB.g-max(cB.r,cB.b))*uTom; diffuseColor.rgb=mix(cB,uCor*min(1.6,cB.g*4.2),vd); float ao=vC.a;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vF.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vF.y;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=(1.-step(.35,vF.x))*(1.-vF.y);')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; clearcoatSpecularIndirect*=ao; reflectedLight.directDiffuse*=mix(.55,1.,ao);
@@ -28,7 +29,7 @@ function material(cape) {
         float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); reflectedLight.indirectDiffuse+=vF.w*ao*diffuseColor.rgb*vec3(.34,.12,.07)*(.35+fr)+vF.z*fr*.22*diffuseColor.rgb*ao;`)
       .replace('#include <opaque_fragment>', `if(uInv>.01){ vec3 rb=.5+.5*cos(uT*7.+vViewPosition.y*3.+vec3(0.,2.1,4.2)); outgoingLight=mix(outgoingLight,outgoingLight*.55+rb*(.35+fr),uInv); } outgoingLight*=1.-uDark*.72; outgoingLight+=uFlash;
         #include <opaque_fragment>
-        gl_FragColor.a=0.; /* kart fica fora do desfoque de movimento */`); };
+        gl_FragColor.a=uAlfa; /* 0 com acabamento: kart fica fora do desfoque. Sem acabamento tem de ser 1, senão o kart sai transparente na tela */`); };
   m.customProgramCacheKey = () => 'hd' + (cape ? 1 : 0); return m;
 }
 class Mola { constructor(k, c) { this.k = k; this.c = c; this.x = this.v = 0; } passo(a, dt) { this.v += ((a - this.x) * this.k - this.v * this.c) * dt; this.x += this.v * dt; return this.x; } }

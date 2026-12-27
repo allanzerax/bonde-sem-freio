@@ -9,7 +9,7 @@ import { TRACK_DEFS, createWorld } from './worlds.js';
 import { createNet } from './net.js';
 import { createAudio } from './audio.js';
 import { createUI } from './ui.js';
-import { hdStage, loadHD, hdReady } from './hd.js';
+import { hdStage, loadHD, hdReady, ALFA } from './hd.js';
 
 const Q = new URLSearchParams(location.search), UA = navigator.userAgent;
 const isTV = /Tizen|Web0S|WebOS|SMART-?TV|SmartTV|BRAVIA|AFT[A-Z]|GoogleTV|Android TV|CrKey|HbbTV|VIDAA|Roku/i.test(UA);
@@ -55,7 +55,7 @@ function warmUp() {
   for (const t of ['chinelo', 'coco', 'jaca']) { const P = S.pool[t] || (S.pool[t] = []); while (P.length < 3) { const o = createItemModel(t, lite ? 0 : 2); o.userData.type = t; o.visible = false; S.scene.add(o); P.push(o); } }
   const back = []; S.scene.traverse(o => { back.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
   const cam = new THREE.PerspectiveCamera(60, 1, .3, 1700), p = S.track.at(0); cam.position.set(p.x, p.y + 4, p.z); cam.lookAt(p.x + p.tx, p.y + 3.8, p.z + p.tz);
-  const rt = usePost ? post.main : null; renderer.setRenderTarget(rt); renderer.setScissorTest(false); setVP(rt, 0, 0, 8, 8); renderer.render(S.scene, cam); renderer.setRenderTarget(null);
+  const rt = usePost ? post.main : null; ALFA.value = rt ? 0 : 1; renderer.setRenderTarget(rt); renderer.setScissorTest(false); setVP(rt, 0, 0, 8, 8); renderer.render(S.scene, cam); renderer.setRenderTarget(null);
   for (const [o, v, f] of back) { o.visible = v; o.frustumCulled = f; }
 }
 function disposeStage(keep) {
@@ -130,7 +130,7 @@ let W = 0, H = 0;
 function resize() { const n = nativeH(); H = fixedS ? Math.round(n * fixedS) : Math.min(n, resH); H = Math.max(2, H); W = Math.max(2, Math.round(H * innerWidth / innerHeight)); renderer.setSize(W, H, false); if (post) post.size(W, H); label(); }
 addEventListener('resize', resize);
 function render(dt) {
-  const rt = usePost ? post.main : null; renderer.info.reset(); renderer.setRenderTarget(rt); renderer.setScissorTest(false); setVP(rt, 0, 0, W, H); renderer.setClearColor(0x140f26, 1); renderer.clear();
+  const rt = usePost ? post.main : null; ALFA.value = rt ? 0 : 1; renderer.info.reset(); renderer.setRenderTarget(rt); renderer.setScissorTest(false); setVP(rt, 0, 0, W, H); renderer.setClearColor(0x140f26, 1); renderer.clear();
   const cams = S.cams, multi = cams.length > 1;
   for (const c of cams) { const [x, y, w, h] = c.vp, X = Math.round(x * W), X2 = Math.round((x + w) * W), Y = Math.round((1 - y - h) * H), Y2 = Math.round((1 - y) * H); c.cam.aspect = (X2 - X) / (Y2 - Y);
     c.show ? camShow(c, dt) : camFollow(c, dt); c.cam.updateProjectionMatrix(); c.cam.updateMatrixWorld(); c.px = [X, Y, X2 - X, Y2 - Y]; }
@@ -280,13 +280,13 @@ function tick(dt) {
   }
 }
 // ---------- ritmo: decide resolução e 60/30 fps ----------
-const views = () => phase === 'race' && S ? S.cams.length : 1, bucket = () => { const n = views(); return n < 2 ? 1 : n < 3 ? 2 : n < 5 ? 4 : 8; }, KEY = 'ladeira-ritmo-3';
+const views = () => phase === 'race' && S ? S.cams.length : 1, bucket = () => { const n = views(); return n < 2 ? 1 : n < 3 ? 2 : n < 5 ? 4 : 8; }, KEY = 'ladeira-ritmo-4';
 let memo = {}; try { memo = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-const G = { sum: 0, n: 0, skip: 5, fps: 0, bad: 0 };
-function applyPace() { if (fixedS || Q.get('fps')) return; const m = memo[bucket()]; if (post) { usePost = true; post.nivel = 2; } if (m) { resH = m.h; cap30 = m.c; if (post && m.n !== undefined) { usePost = m.n > 0; post.nivel = m.n || 1; } } G.sum = G.n = G.bad = 0; G.skip = 4; resize(); }
+let baixando = 0; const G = { L: [], sum: 0, n: 0, skip: 5, fps: 0, bad: 0 };
+function applyPace() { if (fixedS || Q.get('fps')) return; const m = memo[bucket()]; if (post) { usePost = true; post.nivel = 2; } if (m) { resH = m.h; cap30 = m.c; if (post && m.n !== undefined) { usePost = m.n > 0; post.nivel = m.n || 1; } } G.L = []; G.sum = G.n = G.bad = 0; G.skip = 4; resize(); }
 function adapt(raw) {
-  if (document.hidden || raw > .3) return; if (G.skip > 0) { G.skip -= raw; return; } G.sum += raw; G.n++; if (G.sum < 2) return;
-  const ms = G.sum / G.n * 1000; G.fps = Math.round(1000 / ms); G.sum = G.n = 0; label(); if (fixedS || Q.get('fps')) return;
+  if (document.hidden || raw > .3) return; if (baixando) { G.L = []; G.sum = G.n = G.bad = 0; G.skip = 2; return; } if (G.skip > 0) { G.skip -= raw; return; } G.sum += raw; G.n++; G.L.push(raw); if (G.sum < 2) return;
+  const ms = G.L.sort((a, b) => a - b)[Math.floor(G.L.length * .7)] * 1000; G.fps = Math.round(G.n / G.sum); G.sum = G.n = 0; G.L = []; // decide pelo ritmo da maioria dos quadros: um engasgo isolado não rebaixa a imagem label(); if (fixedS || Q.get('fps')) return;
   const cur = Math.min(resH, nativeH()), i = LV.findIndex(v => v < cur), floor = views() > 4 ? 600 : 720, bad = cap30 ? ms > 36.5 : ms > 19.2; if (!bad) { G.bad = 0; return; } if (++G.bad < 2) return; G.bad = 0; // só age se continuar ruim
   if (usePost && post.nivel > 1) post.nivel = 1; else if (usePost && cur <= 900) usePost = false; else if (i >= 0 && LV[i] >= floor) resH = LV[i]; else if (!cap30) { cap30 = true; resH = isTV ? 900 : 1080; } else if (cur > 600) resH = 600; else return;
   memo[bucket()] = { h: resH, c: cap30, n: usePost ? post.nivel : 0 }; try { localStorage.setItem(KEY, JSON.stringify(memo)); } catch (e) {} G.skip = .8; resize();
@@ -298,9 +298,9 @@ const pedidos = new Set(), pausa = ms => new Promise(r => setTimeout(r, ms));
 async function baixaModelos() {
   for (let n = 1, erro = 0; ; ) { const esc = [...players.values()].map(p => p.char), i = [...esc.map(c => c + '-leve'), ...EM_3D.map(c => c + '-leve'), ...esc, ...EM_3D].find(c => !pedidos.has(c)); if (!i) return;
     if (phase === 'race') { await pausa(500); continue; } pedidos.add(i);
-    try { await loadHD(i); if ((n === 2 || n === 9) && phase === 'lobby') demo(); n++; } catch (e) { pedidos.delete(i); if (++erro > 20) return console.error(e); await pausa(1500); } await pausa(30); }
+    baixando = 1; try { await loadHD(i); if ((n === 2 || n === 9) && phase === 'lobby') demo(); n++; } catch (e) { pedidos.delete(i); if (++erro > 20) return console.error(e); baixando = 0; await pausa(1500); } baixando = 0; await pausa(30); }
 }
 const prontos = () => quality < 2 || [...players.values()].every(p => hdReady(p.char));
 const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); if (quality === 2) baixaModelos(); };
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('40px Lilita'), document.fonts.load('800 40px Mont'), document.fonts.load('italic 800 40px Mont')]).then(boot, boot); setTimeout(boot, 2500); // placas 3D usam a fonte
-window.__game = { loadHD, post, get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, nivel: post && post.nivel, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.__game = { loadHD, post, nivel(n) { usePost = n > 0; if (post) post.nivel = n || 1; }, get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, nivel: post && post.nivel, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

@@ -9,7 +9,7 @@ await ph[0].click('[data-ch=rust]');await ph[0].click('[data-tr=mata]');await ph
 ok('personagem e pista pelo celular',await tv.evaluate(()=>[...__game.players.values()][0].char==='rust'&&__game.S.id==='mata'));
 await ph[0].screenshot({path:O+'/cel-lobby.png'});await ph[0].click('#go');await tv.waitForFunction(()=>__game.phase==='race',null,{timeout:30000});
 const livre=()=>ph[0].evaluate(()=>['.ac','.dr'].every(q=>{const r=document.querySelector('.race '+q).getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e&&e.closest(q)}));
-await ph[0].waitForSelector('.race:not(.hide)');const dt=await livre();await ph[0].setViewportSize({width:360,height:740});await ph[0].waitForTimeout(250);const pe=await livre(),avisa=await ph[0].isVisible('.turn');await ph[0].setViewportSize({width:740,height:360});ok('pedais livres na abertura, deitado e em pé',dt&&pe&&avisa,[dt,pe,avisa].join());
+await ph[0].waitForSelector('.race:not(.hide)');const dt=await livre();await ph[0].setViewportSize({width:360,height:740});const avisa=await ph[0].waitForSelector('.turn:not(.hide)',{timeout:5000}).then(()=>true,()=>false),pe=await livre();await ph[0].setViewportSize({width:740,height:360});ok('pedais livres na abertura, deitado e em pé',dt&&pe&&avisa,[dt,pe,avisa].join());
 await tv.waitForFunction(()=>__game.S.race.phase==='race',null,{timeout:60000});await ph[0].waitForTimeout(1500);
 const dbg=()=>tv.evaluate(()=>{const r=[...__game.players.values()][0].racing;return{v:r.v,s:r.in.s,d:r.in.d,h:r.h,drift:r.drift,item:r.item}});
 ok('sem acelerador fica parado',Math.abs((await dbg()).v)<1,JSON.stringify(await dbg()));
