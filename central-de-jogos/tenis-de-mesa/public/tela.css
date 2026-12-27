@@ -21,3 +21,4 @@ html,body{height:100%;overflow:hidden;background:#1a1033;color:#fff;font-family:
 .fim .cx{position:absolute;left:7rem;top:50%;transform:translateY(-50%);background:rgba(26,16,51,.9);border:.4rem solid var(--sol);border-radius:2.6rem;padding:4rem 5.4rem;min-width:62rem}.fim small{font:800 3.2rem/1 Mont}.fim b{display:block;font:italic 800 9rem/1.05 Mont;text-transform:uppercase;color:var(--sol)}.fim i{display:block;font:italic 800 11rem/1.2 Mont}.fim p{font-size:2.8rem;line-height:1.5}.fim u{color:var(--sol);text-decoration:none;font-weight:800}
 .esp{position:absolute;left:0;right:0;top:46%;text-align:center;font:italic 800 6rem/1 Mont;color:var(--sol);display:none;text-transform:uppercase}
 .fps{position:fixed;left:10px;bottom:6px;font:700 14px Arial;opacity:.7}
+.diag{position:fixed;left:10px;bottom:30px;font:700 15px/1.45 Arial;background:rgba(0,0,0,.6);padding:8px 12px;border-radius:8px;z-index:20}

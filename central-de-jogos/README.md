@@ -22,7 +22,7 @@ Cada jogo tem a sua pasta. Para mexer em um, basta dizer o nome dele.
 |---|---|---|
 | Bonde Sem Freio | não precisa | abrir e jogar |
 | Ladeira Abaixo | `node build.js` | `node test/e2e.js`, `node test/oito.js`, `node test/visual.js` |
-| Tênis de Mesa | `node build.js` | `node test/regras.mjs`, `node test/e2e.js` |
+| Tênis de Mesa | `node build.js` | `node test/regras.mjs`, `node test/mao.mjs`, `node test/e2e.js` |
 
 Rode os comandos dentro da pasta do jogo. Na primeira vez, `npm install` em `ladeira-abaixo/`. A pasta `dist` vai junto no commit.
 

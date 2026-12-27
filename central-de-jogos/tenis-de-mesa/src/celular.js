@@ -4,7 +4,7 @@ import { CHARS, retrato } from '../../ladeira-abaixo/src/shared/constants.js';
 import { criaMovimento, pedeMovimento, semMovimento } from './movimento.js';
 const app = document.getElementById('app'); app.innerHTML = '<div class="net"></div><div id="pg"></div>'; const [aviso, pg] = app.children;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), $ = q => pg.querySelector(q);
-let sala = ((location.pathname.match(/\/j\/([A-Za-z]{4})/) || [])[1] || read('me_sala') || '').toUpperCase(), nome = read('la_nome') || '', pid = null, st = null, tela = '', sig = '', online = true, tv = true, mexe = false, msgMov = '', n = 0, canhoto = read('me_canhoto') === '1', jogo = null, volta = 40, luz = null;
+let sala = ((location.pathname.match(/\/j\/([A-Za-z]{4})/) || [])[1] || read('me_sala') || '').toUpperCase(), nome = read('la_nome') || '', pid = null, st = null, tela = '', sig = '', online = true, tv = true, mexe = false, msgMov = '', n = 0, canhoto = read('me_canhoto') === '1', jogo = null, volta = 40, luz = null, poses = 0;
 const link = createLink({
   joined(m) { pid = m.pid; sala = m.room; nome = m.name; write('la_nome', nome); write('me_sala', sala); sig = ''; if (!st) pg.innerHTML = '<div class="pg"><h1>Tênis de <b>mesa</b></h1></div>'; if (canhoto) link.send({ k: 'canhoto', v: 1 }); },
   err(m) { st = null; pid = null; tela = ''; write('me_sala', ''); entrar(m.msg); }, online(v) { online = v; rede(); }, tv(v) { tv = v; rede(); },
@@ -20,8 +20,8 @@ function entrar(msg = '') {
 }
 // ---------- golpes ----------
 function golpe(g) { // vai pelo canal rápido, repetido para não se perder; o computador ignora as cópias
-  const d = { k: 'golpe', n: ++n, p: +g.p.toFixed(2), lado: g.lado, sobe: +g.sobe.toFixed(2), antes: Math.round(volta / 2) }; if (tela !== 'joga') return; link.input(d); setTimeout(() => link.input(d), 12); setTimeout(() => link.input(d), 30); }
-const mov = criaMovimento(golpe, q => { if (tela === 'joga' && link.direct) link.input({ k: 'pose', q: q.map(v => +v.toFixed(2)) }); });
+  const d = { k: 'golpe', n: ++n, p: +g.p.toFixed(2), lado: g.lado, sobe: +g.sobe.toFixed(2), antes: Math.round(volta / 2 + (g.idade || 0)) }; if (tela !== 'joga') return; link.input(d); setTimeout(() => link.input(d), 12); setTimeout(() => link.input(d), 30); }
+const mov = criaMovimento(golpe, q => { if (tela === 'joga' && (link.direct || ++poses % 3 === 0)) link.input({ k: 'pose', q: q.map(v => +v.toFixed(2)) }); });
 async function ligaMov() { msgMov = await pedeMovimento(); if (!msgMov) { mov.liga(); mexe = true; } sig = ''; desenha(); }
 // ---------- telas ----------
 function desenha() {

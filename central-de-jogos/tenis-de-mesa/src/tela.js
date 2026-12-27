@@ -37,7 +37,7 @@ net.on('join', m => entra(m.pid, m.name)); net.on('leave', m => sai(m.pid)); net
 net.on('msg', (pid, d) => {
   const p = gente.get(pid); if (!p) return; const i = lados.findIndex(x => x && x.pid === pid);
   if (d.k === 'golpe') { if (!(d.n > p.n)) return; p.n = d.n; if (jogo && fase === 'jogo' && i >= 0) golpe(i, { p: +d.p, lado: +d.lado, sobe: +d.sobe, antes: clamp(+d.antes || 0, 0, 220) / 1000 }); }
-  else if (d.k === 'pose') { if (Array.isArray(d.q) && d.q.length === 3 && d.q.every(v => typeof v === 'number' && isFinite(v))) p.pose = d.q.map(v => clamp(v, -1.6, 1.6)); }
+  else if (d.k === 'pose') { if (Array.isArray(d.q) && d.q.length === 3 && d.q.every(v => typeof v === 'number' && isFinite(v))) { p.pose = d.q.map(v => clamp(v, -3.2, 3.2)); p.poseT = tempo; } }
   else if (d.k === 'ping') net.send(pid, { k: 'fx', t: 'eco', e: d.t });
   else if (d.k === 'char') { if (CHARS.some(c => c.id === d.id) && ![...gente.entries()].some(([q, x]) => q !== pid && x.char === d.id)) { p.char = d.id; som.vinheta('click'); baixa(); desenhaSala(); estado(); } }
   else if (d.k === 'canhoto') p.canhoto = !!d.v; else if (d.k === 'comecar' && fase === 'sala') comecar();
@@ -53,7 +53,7 @@ async function comecar() {
 }
 function monta() { const h = humanos(), n = Math.max(1, h.length); cams = (h.length ? h : [0]).map((i, k) => ({ i, n, vp: n > 1 ? [k / 2, 0, .5, 1] : [0, 0, 1, 1], cam: cria(), olho: null, mira: null })); $('.dv').style.display = n > 1 ? 'block' : 'none'; for (const i of [0, 1]) { const e = $('.v' + i), k = h.indexOf(i); e.style.cssText = k < 0 ? 'display:none' : `left:${n > 1 ? k * 50 : 0}%;width:${n > 1 ? 50 : 100}%`; } ui.classList.toggle('dois', n > 1); }
 const cria = () => { const c = new THREE.PerspectiveCamera(50, 1, .3, 1700); return c; };
-function golpe(i, g) { const r = jogo.bate(i, g); som.vento(clamp(g.p, 0, 1)); if (r === null && jogo.fase === 'rali') return; }
+function golpe(i, g) { const r = jogo.golpear(i, g); if (g.p > .25) som.vento(clamp(g.p, 0, 1)); diag(i, g, r); }
 function ev(e, d) {
   if (e === 'saque') { placar(); hud(); $('.gr').innerHTML = ''; dizer(d.quem, 'Balance para sacar', 'sq'); dizer(1 - d.quem, ''); }
   else if (e === 'batida') { som.raquete(d.cortada ? 1 : .25 + d.p * .5); fx(d.quem, d.saque ? 'saque' : d.cortada ? 'cortada' : d.q); if (d.cortada) { som.cortada(); arena.vibra(.8); som.vibra(.5, 1); } dizer(d.quem, d.saque ? (d.q === 'perfeita' ? 'Belo saque!' : '') : d.cortada ? 'Cortada!' : { perfeita: 'Perfeita!', boa: 'Boa!', raspao: d.e < 0 ? 'Um pouco cedo' : 'Um pouco tarde' }[d.q], d.cortada ? 'ct' : d.q); if (d.rali > 5 && d.rali % 4 === 0) { arena.vibra(.4); som.vibra(.25, 1); } faisca(jogo.b, d.cortada ? 2 : d.q === 'perfeita' ? 1.3 : .8); }
@@ -92,7 +92,7 @@ function tampa(c) { const p = jogo.p[c.i], T = V(p.x, 1.35, p.z).project(c.cam),
 // ---------- quadro ----------
 function tick(dt) {
   tempo += dt; let e = 1; if (lento > 0) { lento -= dt; e = .28; } const d = dt * e; if (jogo && fase === 'jogo') jogo.passo(d); else if (jogo) jogo.t += d;
-  if (jogo) bon.forEach((x, i) => { if (!x) return; const L = lados[i], g = L.pid && gente.get(L.pid), f = fase === 'fim' ? (i === campeao ? 1 : -1) : jogo.fase === 'ponto' && jogo.t > jogo.ate - 1.75 ? (ult === i ? 1 : -.5) : 0; x.update(d, jogo.p[i], jogo, { pose: g && g.pose, festa: f }); });
+  if (jogo) bon.forEach((x, i) => { if (!x) return; const L = lados[i], g = L.pid && gente.get(L.pid), f = fase === 'fim' ? (i === campeao ? 1 : -1) : jogo.fase === 'ponto' && jogo.t > jogo.ate - 1.75 ? (ult === i ? 1 : -.5) : 0; x.update(d, jogo.p[i], jogo, { pose: g && tempo - g.poseT < .6 ? g.pose : null, festa: f }); });
   for (const c of cams) camera(c, dt); arena.update(dt, tempo); efeitos(d); if (fase === 'fim' && tempo - fimT > depois) { if (fila.length > 2) { fase = 'sala'; comecar(); } else volta(); }
 }
 let ult = 0; // quem fez o último ponto
@@ -106,6 +106,8 @@ function tamanho() { H = Math.max(2, Q.has('s') ? Math.round(innerHeight * Q.get
 // se o computador apertar, baixa um degrau: efeitos médios, depois resolução, depois sem efeitos
 let am = [], ruins = 0, pula = 3; const ritmo = () => { am = []; ruins = 0; pula = 2; }; function mede(raw) { if (Q.has('s') || document.hidden || raw > .3 || fase !== 'jogo') return; if (pula > 0) { pula -= raw; return; } am.push(raw); if (am.length < 120) return; const ms = am.sort((a, b) => a - b)[84] * 1000; mostraFps(Math.round(1000 / ms)); am = []; if (ms < 19.5) { ruins = 0; return; } if (++ruins < 2) return; ruins = 0; if (nivelImg > 1) nivelImg = 1; else if (resH > 900) resH = 900; else if (nivelImg > 0) nivelImg = 0; else if (resH > 720) resH = 720; else return; tamanho(); pula = 1; }
 let fps = null; const mostraFps = n => { if (!Q.has('fps')) return; if (!fps) { fps = document.createElement('div'); fps.className = 'fps'; document.body.appendChild(fps); } fps.textContent = `${H}p · efeitos ${nivelImg} · ${n} qps`; };
+// com ?fps na barra de endereço: mostra o que o jogo entendeu de cada movimento da mão
+const linhas = []; let dg = null; function diag(i, g, r) { if (!Q.has('fps')) return; if (!dg) { dg = document.createElement('div'); dg.className = 'diag'; document.body.appendChild(dg); } const a = jogo.alvo && jogo.b.para === i ? Math.round((jogo.t - (g.antes || 0) - jogo.alvo.t - jogo.p[i].vies) * 1000) : null; linhas.unshift(`${lados[i].nome}: ${g.lado > 0 ? 'direita→esquerda' : g.lado < 0 ? 'esquerda→direita' : 'reto'} · força ${Math.round(g.p * 100)} · ${g.sobe > .35 ? 'subindo' : g.sobe < -.35 ? 'cavada' : 'plana'}${a !== null && Math.abs(a) < 1500 ? ` · ${a} ms` : ''} → ${r === 'recuo' ? 'recuo' : r === null ? 'ignorado' : String(r)}`); linhas.length = Math.min(8, linhas.length); dg.innerHTML = linhas.map(esc).join('<br>'); }
 let ant = 0; function quadro(t) { requestAnimationFrame(quadro); const raw = Math.min(1, (t - ant) / 1000); ant = t; const dt = Math.min(raw, .05); tick(dt); render(dt); mede(raw); }
 // ---------- teclado e som ----------
 addEventListener('keydown', e => { som.destrava(); if (e.repeat) return; if (fase === 'sala') { if (e.key === 'Enter') comecar(); const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { nivel = clamp(nivel + d, 0, 2); localStorage.setItem('me_nivel', nivel); desenhaSala(); } if (e.key === 'Escape') location.href = '/'; } else if (e.key === 'Escape') volta(); else { const i = lados.findIndex(x => x && x.pid === 'kb'); if (i >= 0 && e.key === ' ') golpe(i, { p: .55, lado: jogo.p[i].lado, sobe: 0 }); } if (e.key.toLowerCase() === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } });
