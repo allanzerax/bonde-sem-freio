@@ -1,0 +1,22 @@
+from molde import *
+C = Cena(); C.piv = PIV
+VM, AM, LAR, PRETO, PELE = '#d8201a', '#ffc21a', '#ff7a12', '#1e1b24', '#d98a56'
+ch = lambda V: np.where((V[:,2] > .86+.1*np.sin(V[:,0]*26)-.2*abs(V[:,0]))[:,None], hx(LAR), hx(VM)); K = kart(C, ch, AM, AM, claro=AM, farol='#ffe04a', asa=AM, plaqueta=VM)
+capo(C, K, A(estrela())*.15, AM, .64)
+for s in (1,-1): contorno(C, 'carro', K['cheio'], A(estrela())*.075, (-s,0,0), AM, .006, plano=lambda x,y,s=s: (s*.62,.25+y,-.05-x))
+tr = tronco(1.28,1.2).u(ell((.09,.83,-.105),(.1,.075,.06)).mir(),.04); C.add('tor', tr, PELE, 'pele', .0085, 2600); al = U(cap((.1,.98,-.1),(.085,.72,-.05),.045), k=0).mir()
+def macacao(p): x,y = np.abs(p[:,0]), p[:,1]; return np.minimum(np.maximum(np.abs(x-.115)-.034, .72-y), np.maximum(y-.78+.12*np.clip(x/.12,0,1)**2*0-.0, -9))
+C.add('tor', tr.grow(.01).cap(F(macacao,(-.5,.3,-.6),(.5,1.03,.3)),.006), PRETO, 'pano', .0065, 3000)
+C.add('tor', tr.grow(.03).cap(box((0,.605,-.2),(.5,.048,.5),.012),.01), VM, 'couro', .007, 1400); C.add('tor', cyl((0,.61,-.035),.075,.016,.01,rot(pi/2)), AM, 'metal', .005, 1000); contorno(C, 'tor', ell((0,.61,-.035),(.09,.09,.021)), A(estrela())*.052, (0,0,-1), VM, .005, plano=lambda x,y: (x,.61+y,.3)); pescoco(C, PELE, .11)
+P = pernas(C, PRETO, VM, VM)
+for s in (1,-1): n = 'aL' if s > 0 else 'aR'; f,o,e,m = braco(C, s, PELE, PELE, PRETO, VM, dobra=0, gordo=1.38, fin='pele'); C.add(n, cap(lerp(e,m,.1),lerp(e,m,.6),.082,.075), PELE, 'pele', .007, 700)
+hc = A((0,1.262,-.165))
+cab, OL, q, pl = humano(C, hc, PELE, 1., 1.15, .9, None, None, add=False); inteiro = cab; cab = bocona(C, cab, q(0,-.095,.05), .1, .085, .05, (), .2, faixa=.022); C.add('head', cab, pl, 'pele', .005, 7000)
+X = lambda p: (np.abs(p[:,0]), p[:,1]-hc[1], p[:,2]-hc[2])
+bo = lambda x,y,z: np.maximum((np.hypot(x/.138,(y+.12)/.088)-1)*.09, .03-z); ol = lambda x,y,z,g: np.maximum((np.hypot((x-.1)/(.098+g),(y-.028-.4*(x-.1))/(.066+g))+.11*np.sin(np.arctan2(y-.03,x-.1)*5)-1)*.06, .0-z)
+casca(C, cab, lambda p: (lambda x,y,z: -bo(x,y,z))(*X(p)), VM, .006, 'pano', .0055, 7000); casca(C, cab, lambda p: (lambda x,y,z: np.abs(bo(x,y,z)+.0)-.007)(*X(p)), AM, .011, 'pano', .0048, 2200)
+casca(C, cab, lambda p: ol(*X(p),.02), AM, .009, 'pano', .0045, 3200); casca(C, cab, lambda p: ol(*X(p),-.004), PRETO, .0115, 'pano', .0045, 2600)
+casca(C, cab, lambda p: (lambda x,y,z: np.maximum(np.maximum(x-.045*np.clip((.25-y)/.12,0,1)*np.clip((y-.06)/.05,0,1)-.002, .055-y), -z)*.8)(*X(p)), AM, .01, 'pano', .0045, 1200)
+olhos(C, hc, OL, PRETO, iris=('#3a1a08','#8a4a18'), r=.069, bravo=.22, tl=-.3, y0=.016)
+for i in range(4): C.add('head', cap(q(-.018,.06-i*.05,-.232+.012*abs(i-1)),q(.018,.045-i*.05,-.232+.012*abs(i-1)),.008), AM, 'pano', .005, 150)
+if __name__ == '__main__': executa(C, K, dict(P, tronco=tronco(1.28,1.2)))

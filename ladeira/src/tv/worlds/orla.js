@@ -22,8 +22,8 @@ export default function (track, q) {
   const base = (x, z, y) => { const land = smooth(-14, 40, z), hill = 26 * smooth(20, 170, z) + noise(x * .018 + 5, z * .018) * 26 * smooth(40, 150, z) + 22 * smooth(170, 280, Math.abs(x)) * land; const sea = 2.6 - 5.6 * smooth(-14, -52, z) - 6 * smooth(-60, -120, z); return z < -10 ? sea : 2.2 + hill; };
   const g1 = C('#4fae4a'), g2 = C('#a5d957'), g3 = C('#c99a62');
   k.terrain(base, (x, z, y, d, n, h) => z < -9 ? mix('#ffe9b4', '#e8c07c', h * .35 + smooth(-40, -52, z) * .6) : mix(mix(g1, g2, n), g3, Math.max(smooth(.72, .8, n) * .5, d < 24 ? .25 : 0) + h * .08), { size: 560, cell: 8.5, cz: 50 });
-  k.water(0, -330, 1500, 580, -.15, { deep: '#0a6fc2', shallow: '#38d6d2', foam: '#ffffff', shore: -44, amp: .35 });
-  k.sky([[-1, '#bfeaf5'], [-.02, '#d8f4f4'], [.08, '#9fe0f7'], [.35, '#3fb2f2'], [1, '#1673d6']], { sun, sunColor: '#fff3c4', sunSize: 55, halo: .7 });
+  k.water(0, -330, 1500, 580, -.15, { deep: '#0a6fc2', shallow: '#38d6d2', foam: '#ffffff', shore: -44, amp: .35, espelho: 1 });
+  k.sky([[-1, '#bfeaf5'], [-.02, '#d8f4f4'], [.08, '#9fe0f7'], [.35, '#3fb2f2'], [1, '#1673d6']], { sun, sunColor: '#fff3c4', sunSize: 55, halo: .7, disco: 4, nuv: { q: .5, luz: '#ffffff', som: '#a9c6de' } });
   k.far(k => { hillRing(k, 13, 420, 60, 150, '#5fae9a', '#8fd0b8'); for (const [x, z, a, h] of [[-250, -330, 46, 88], [-190, -370, 34, 52], [260, -400, 60, 70], [330, -330, 36, 118]]) { k.add(T.ball, x, -8, z, a, h, a * .9, '#3f9a78', { top: '#9adf9a' }); }
     for (let i = 0; i < 11; i++) { const a = r() * 6.283, d = 520 + r() * 100; cloud(k, Math.cos(a) * d, 110 + r() * 130, Math.sin(a) * d, 50 + r() * 45, '#cfeaf7', '#ffffff'); }
     for (const [x, z, c] of [[-120, -190, '#ff4f6d'], [70, -230, '#ffd23f'], [190, -170, '#fff'], [-20, -290, '#3fd07a']]) { k.box(x, -.6, z, 9, 1.8, 3, '#fff', { top: c }); k.add(T.prism, x + .4, 1.4, z, 7, 12, .15, c, { top: '#fff' }); k.box(x, 0, z, .2, 14, .2, '#8a5a35'); } });
@@ -53,5 +53,6 @@ export default function (track, q) {
   const wing = k.loose(k => { for (const e of [-1, 1]) k.add(T.tri, e * .8, 0, 0, .8, 1.7, 1, '#fff', { rz: -e * 1.5, rx: 0, ry: 0 }); k.add(T.ball0, 0, 0, 0, .25, .2, .6, '#fff'); });
   const gp = Array.from({ length: [4, 8, 12][q] }, () => [r() * 300 - 150, 16 + r() * 12, -40 - r() * 60, r() * 6]);
   k.inst(wing, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), gp.length, (i, t, o) => { const p = gp[i], a = t * .35 + p[3]; o.position.set(p[0] + Math.cos(a) * 26, p[1] + Math.sin(t + i) * 1.4, p[2] + Math.sin(a) * 18); o.rotation.set(0, -a, .4); o.scale.set(1, 1 + Math.sin(t * 7 + i) * .6, 1); });
-  return k.world({ fog: new THREE.Fog('#c4ecf4', 160, 620), background: C('#9fe0f7').clone(), envLight: { sky: '#cfeeff', ground: '#d9b98a', hemi: 1.55, sun: '#fff0cf', sunI: 2.3 }, sunDir: sun, minimapColor: '#19b5e6' });
+  k.poeira(150, '#ffffff', 26, [1.6, .1, .5], { a: .5 });
+  return k.world({ cor: { con: 1.06, sat: 1.18, som: [.93, .99, 1.09], luz: [1.04, 1.01, .95] }, luz: { vol: .22, esp: .3 }, fog: new THREE.Fog('#c4ecf4', 160, 620), background: C('#9fe0f7').clone(), envLight: { sky: '#cfeeff', ground: '#d9b98a', hemi: 1.55, sun: '#fff0cf', sunI: 2.3 }, sunDir: sun, minimapColor: '#19b5e6' });
 }

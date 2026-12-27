@@ -1,5 +1,6 @@
 // Modo caprichado (computador): modelos esculpidos, luz de ambiente, sombras reais e materiais físicos.
 import * as THREE from 'three';
+import { mapaGrao, REFL, REFLETE, NUVENS, sombraSuave } from './visual.js';
 const M = {}, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ef = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const hdReady = id => !!(M[id] || M[id + '-leve']);
 export async function loadHD(id) {
@@ -26,15 +27,16 @@ function material(cape) {
         if(vF.x>.985) totalEmissiveRadiance+=diffuseColor.rgb*.9;
         float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); reflectedLight.indirectDiffuse+=vF.w*ao*diffuseColor.rgb*vec3(.34,.12,.07)*(.35+fr)+vF.z*fr*.22*diffuseColor.rgb*ao;`)
       .replace('#include <opaque_fragment>', `if(uInv>.01){ vec3 rb=.5+.5*cos(uT*7.+vViewPosition.y*3.+vec3(0.,2.1,4.2)); outgoingLight=mix(outgoingLight,outgoingLight*.55+rb*(.35+fr),uInv); } outgoingLight*=1.-uDark*.72; outgoingLight+=uFlash;
-        #include <opaque_fragment>`); };
+        #include <opaque_fragment>
+        gl_FragColor.a=0.; /* kart fica fora do desfoque de movimento */`); };
   m.customProgramCacheKey = () => 'hd' + (cape ? 1 : 0); return m;
 }
 class Mola { constructor(k, c) { this.k = k; this.c = c; this.x = this.v = 0; } passo(a, dt) { this.v += ((a - this.x) * this.k - this.v * this.c) * dt; this.x += this.v * dt; return this.x; } }
-let chao, chaoM;
+let chao, chaoM; const vazio = new THREE.BufferGeometry(); vazio.userData.keep = true; vazio.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); // piloto sem olho ou piscada (visor, óculos)
 // cor: tinge só as partes verdes do modelo, para diferenciar os pilotos
 export function createHD(id, cor) {
   const V = id === 'marmita', G = M[id] || M[id + '-leve'], G2 = M[id] && M[id + '-leve'], mat = material(false), cap = material(true), partes = [], group = new THREE.Group(), body = new THREE.Group(), chassi = new THREE.Group(); group.add(body); body.add(chassi);
-  const mk = (n, par, at, mt = mat) => { const o = new THREE.Mesh(G[n], mt); o.castShadow = o.receiveShadow = true; o.position.set(...at); par.add(o); if (G2) partes.push([o, G[n], G2[n]]); return o; }; let perto = true;
+  const mk = (n, par, at, mt = mat) => { const o = new THREE.Mesh(G[n] || vazio, mt); o.castShadow = o.receiveShadow = true; o.position.set(...at); par.add(o); if (G2 && G[n] && G2[n]) partes.push([o, G[n], G2[n]]); return o; }; let perto = true;
   if (cor && V) for (const m of [mat, cap]) { m.userData.u.uCor.value.set(cor); m.userData.u.uTom.value = 1; }
   const ch = new THREE.Mesh(chao || (chao = new THREE.PlaneGeometry(2.5, 3.5).rotateX(-Math.PI / 2)), chaoM || (chaoM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ vec2 q=abs(v); float a=smoothstep(1.,.35,length(pow(q,vec2(2.4)))); gl_FragColor=vec4(.02,.03,.07,a*.62); }' }))); chao.userData.keep = true; ch.position.y = .035; ch.renderOrder = 1; group.add(ch); // contato com o chão
   mk('carro', chassi, [0, 0, 0]); const tor = mk('tor', chassi, [0, .52, -.22]), rel = (x, y, z) => [x, y - .52, z + .22];
@@ -63,9 +65,10 @@ export function createHD(id, cor) {
 }
 // ---------- cenário ----------
 export function hdStage(renderer, scene, world, sombra = true) {
+  sombraSuave(); const N = world.nuv || { q: 0, luz: '#fff', som: '#999' };
   const E = world.envLight, S = new THREE.Scene(), v = c => ({ value: new THREE.Color(c) }), d = world.sunDir.clone().normalize();
-  S.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: v(E.sky), b: v(E.ground), c: v(E.sun), d: { value: d } }, vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'uniform vec3 a,b,c,d; varying vec3 p; void main(){ vec3 n=normalize(p); float s=max(dot(n,d),0.); vec3 k=mix(b*.55,mix(vec3(1.),a,.6)*1.05,smoothstep(-.12,.08,n.y)); k=mix(k,a*a*.75,smoothstep(.1,.95,n.y)); k+=c*(pow(s,6.)*.9+pow(s,60.)*9.); gl_FragColor=vec4(k,1.); }' })));
+  S.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: v(E.sky), b: v(E.ground), c: v(E.sun), d: { value: d }, nl: v(N.luz), ns: v(N.som) }, vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: NUVENS + 'uniform vec3 a,b,c,d,nl,ns; varying vec3 p; void main(){ vec3 n=normalize(p); float s=max(dot(n,d),0.); vec3 k=mix(b*.55,mix(vec3(1.),a,.6)*1.05,smoothstep(-.12,.08,n.y)); k=mix(k,a*a*.75,smoothstep(.1,.95,n.y)); k=nuvens(k,n,d,nl,ns,'+N.q.toFixed(2)+',0.); k+=c*(pow(s,6.)*.9+pow(s,60.)*9.); gl_FragColor=vec4(k,1.); }' })));
   scene.traverse(o => { if (o.isMesh && o.name === 'solid|far') o.material.envMapIntensity = .62; });
   const g = new THREE.PMREMGenerator(renderer), env = g.fromScene(S, .01); scene.environment = env.texture; g.dispose();
   if (!sombra) { renderer.shadowMap.enabled = false; world.sun.castShadow = false; return { sombra, follow() {}, dispose() { env.dispose(); } }; }
@@ -74,10 +77,17 @@ export function hdStage(renderer, scene, world, sombra = true) {
   const c = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), f = new THREE.Vector3(); X.crossVectors(up, d).normalize(); Y.crossVectors(d, X); const px = 68 / 2048;
   return { sombra, follow(cam) { cam.getWorldDirection(f); f.y = 0; f.normalize(); c.copy(cam.position).addScaledVector(f, 24); const a = Math.round(c.dot(X) / px) * px - c.dot(X), b = Math.round(c.dot(Y) / px) * px - c.dot(Y); c.addScaledVector(X, a).addScaledVector(Y, b); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(d, 200); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); }, dispose() { env.dispose(); } };
 }
-// grão e variação de cor por posição no mundo: tira a cara de plástico liso
-export const GRAO = `float hN(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float nN(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(hN(i),hN(i+vec3(1,0,0)),f.x),mix(hN(i+vec3(0,1,0)),hN(i+vec3(1,1,0)),f.x),f.y),mix(mix(hN(i+vec3(0,0,1)),hN(i+vec3(1,0,1)),f.x),mix(hN(i+vec3(0,1,1)),hN(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
-export function granula(m, forca, escala, key) { const old = m.onBeforeCompile, ok = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { if (old) old.call(m, s, r);
+// superfície do cenário: cor manchada, relevo (normal) e rugosidade saem do mesmo mapa de ruído, aplicado por posição no mundo.
+// o.rel = força do relevo, o.rug = variação de brilho, o.poca = asfalto molhado com reflexo planar
+export function granula(m, forca, escala, key, o = {}) { const { rel = .5, rug = .5, poca = 0 } = o, old = m.onBeforeCompile, E = (escala / 8).toFixed(4); m.onBeforeCompile = (s, r) => { if (old) old.call(m, s, r); s.uniforms.uGr = { value: mapaGrao() }; if (poca) { s.uniforms.uRT = REFL.tex; s.uniforms.uRM = REFL.m; s.uniforms.uRon = REFL.on; }
   s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader = 'varying vec3 vWp;\n' + GRAO + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n{ float dW=length(vViewPosition); float g1=nN(vWp*${escala.toFixed(2)}), g2=nN(vWp*${(escala * 5.3).toFixed(2)}), g3=nN(vWp*.21); float fa=exp(-dW*.018); diffuseColor.rgb*=1.+${forca.toFixed(2)}*((g1-.5)*fa+(g2-.5)*.8*exp(-dW*.07)+(g3-.5)*.7); }`); };
+  s.fragmentShader = 'varying vec3 vWp; uniform sampler2D uGr;\n' + (poca ? REFLETE : '') + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    float dW=length(vViewPosition), fa=exp(-dW*.018); vec3 dA=dFdx(vWp), dB=dFdy(vWp), aN=abs(normalize(cross(dA,dB))), tA=vec3(1.,0.,0.), tB=vec3(0.,0.,1.); vec2 uG=vWp.xz, gA=dA.xz, gB=dB.xz;
+    if(aN.y<.6){ tB=vec3(0.,1.,0.); if(aN.x>aN.z){ tA=vec3(0.,0.,1.); uG=vWp.zy; gA=dA.zy; gB=dB.zy; } else { uG=vWp.xy; gA=dA.xy; gB=dB.xy; } }
+    vec4 g1=textureGrad(uGr,uG*${E},gA*${E},gB*${E}), g2=textureGrad(uGr,uG.yx*${E}*4.7,gA.yx*${E}*4.7,gB.yx*${E}*4.7), g3=texture2D(uGr,vWp.xz*.019);
+    diffuseColor.rgb*=1.+${forca.toFixed(2)}*((g1.b-.5)*fa+(g2.b-.5)*.8*exp(-dW*.07)+(g3.b-.5)*.7); vec2 rB=((g1.rg-.5)+(g2.rg-.5).yx*exp(-dW*.05))*${rel.toFixed(2)}*fa;
+    ${poca ? 'float pc=smoothstep(.42,.62,g3.b*.75+g1.b*.25); diffuseColor.rgb*=1.-pc*.38; rB*=1.-pc*.85;' : ''}`)
+    .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(roughness+((g1.a-.5)*.6+(g2.a-.5)*.5)*${rug.toFixed(2)},.05,1.);${poca ? ' roughnessFactor=mix(roughnessFactor*.75,.07,pc);' : ''}`)
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+mat3(viewMatrix)*(tA*rB.x+tB*rB.y));')
+    .replace('#include <opaque_fragment>', (poca ? 'float fR=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.); outgoingLight=mix(outgoingLight,reflexo(vWp,rB*.35),uRon*mix(.1,1.,pc)*(.14+.7*fR));' : '') + '\n#include <opaque_fragment>'); };
   m.customProgramCacheKey = () => 'gr' + key; return m; }

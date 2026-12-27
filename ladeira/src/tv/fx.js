@@ -138,21 +138,3 @@ export class FX {
   setHeight(h) { this.soft.mat.uniforms.uH.value = h; this.glow.mat.uniforms.uH.value = h; }
   dispose() { this.scene.remove(this.group); this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); this.map.dispose(); }
 }
-// Bloom leve próprio (só na qualidade alta)
-export class Post {
-  constructor(renderer) {
-    this.r = renderer; this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad);
-    const o = { type: THREE.HalfFloatType, depthBuffer: false }; this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.a = new THREE.WebGLRenderTarget(4, 4, o); this.b = new THREE.WebGLRenderTarget(4, 4, o);
-    const vs = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
-    this.bright = mk('uniform sampler2D t; varying vec2 v; void main(){ vec3 c=min(texture2D(t,v).rgb,vec3(6.)); float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.95,1.7,l),1.); }', { t: { value: null } }); this.bright.toneMapped = false;
-    this.blur = mk('uniform sampler2D t; uniform vec2 d; varying vec2 v; void main(){ vec3 c=texture2D(t,v).rgb*.227; c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316; c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.07; gl_FragColor=vec4(c,1.); }', { t: { value: null }, d: { value: new THREE.Vector2() } }); this.blur.toneMapped = false;
-    this.comp = mk('uniform sampler2D t; uniform sampler2D b; varying vec2 v; void main(){ vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*.4; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,1.2),0.); c*=1.-.22*pow(length(v-.5)*1.35,3.); gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { t: { value: null }, b: { value: null } });
-  }
-  size(w, h) { this.main.setSize(w, h); this.w = Math.max(2, w >> 2); this.h = Math.max(2, h >> 2); this.a.setSize(this.w, this.h); this.b.setSize(this.w, this.h); }
-  _pass(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
-  finish() {
-    const r = this.r; this.bright.uniforms.t.value = this.main.texture; this._pass(this.bright, this.a);
-    for (const k of [1, 2.2]) { this.blur.uniforms.t.value = this.a.texture; this.blur.uniforms.d.value.set(k / this.w, 0); this._pass(this.blur, this.b); this.blur.uniforms.t.value = this.b.texture; this.blur.uniforms.d.value.set(0, k / this.h); this._pass(this.blur, this.a); }
-    this.comp.uniforms.t.value = this.main.texture; this.comp.uniforms.b.value = this.a.texture; this._pass(this.comp, null);
-  }
-}

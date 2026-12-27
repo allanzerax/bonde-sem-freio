@@ -5,8 +5,8 @@ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader',
 try{const tv=await b.newPage({viewport:{width:640,height:360}});tv.on('pageerror',e=>errs.push('tv '+e.message));await tv.goto('http://localhost:3457/ladeira/?q=0&s=0.5');
 await tv.waitForFunction(()=>window.__game&&__game.S);const code=await tv.waitForFunction(()=>{const m=document.body.innerText.match(/\/j\/([A-Z]{4})/);return m&&m[1]}).then(h=>h.jsonValue());ok('sala criada',!!code,code);
 const ph=[];for(let i=0;i<2;i++){const c=await b.newContext({viewport:{width:740,height:360},hasTouch:true,isMobile:true});const p=await c.newPage();p.on('pageerror',e=>errs.push('cel '+e.message));await p.goto('http://localhost:3457/ladeira/j/'+code);await p.fill('#nm',['Ana','Bia'][i]);await p.click('.big');await p.waitForSelector('#pr');ph.push(p);}
-await ph[0].click('[data-ch=raposo]');await ph[0].click('[data-tr=mata]');await ph[1].click('#pr');await ph[0].waitForTimeout(900);
-ok('personagem e pista pelo celular',await tv.evaluate(()=>[...__game.players.values()][0].char==='raposo'&&__game.S.id==='mata'));
+await ph[0].click('[data-ch=rust]');await ph[0].click('[data-tr=mata]');await ph[1].click('#pr');await ph[0].waitForTimeout(900);
+ok('personagem e pista pelo celular',await tv.evaluate(()=>[...__game.players.values()][0].char==='rust'&&__game.S.id==='mata'));
 await ph[0].screenshot({path:O+'/cel-lobby.png'});await ph[0].click('#go');await tv.waitForFunction(()=>__game.phase==='race',null,{timeout:30000});
 await tv.waitForFunction(()=>__game.S.race.phase==='race',null,{timeout:60000});await ph[0].waitForTimeout(1500);
 const dbg=()=>tv.evaluate(()=>{const r=[...__game.players.values()][0].racing;return{v:r.v,s:r.in.s,d:r.in.d,h:r.h,drift:r.drift,item:r.item}});

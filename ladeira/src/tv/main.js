@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { CHARS, EM_3D, TRACKS, PCOLORS, RACERS, MAX_PLAYERS, LAPS } from '../shared/constants.js';
 import { Track } from './track.js';
 import { Race } from './sim.js';
-import { FX, Post } from './fx.js';
+import { FX } from './fx.js';
+import { Post, reflexo, semReflexo } from './visual.js';
 import { createRacer, createItemModel, createItemBox, createBubble, setLite, setLight } from './racers.js';
 import { TRACK_DEFS, createWorld } from './worlds.js';
 import { createNet } from './net.js';
 import { createAudio } from './audio.js';
 import { createUI } from './ui.js';
-import { hdStage, loadHD } from './hd.js';
+import { hdStage, loadHD, hdReady } from './hd.js';
 
 const Q = new URLSearchParams(location.search), UA = navigator.userAgent;
 const isTV = /Tizen|Web0S|WebOS|SMART-?TV|SmartTV|BRAVIA|AFT[A-Z]|GoogleTV|Android TV|CrKey|HbbTV|VIDAA|Roku/i.test(UA);
@@ -47,7 +48,7 @@ function buildStage(id, entrants, opts) {
   const boxes = race.boxes.map((b, i) => { const o = createItemBox(lite ? 0 : 2); o.position.set(b.x, b.y - 1, b.z); scene.add(o); return { b, o, k: 1, off: i * .7 }; });
   const hd = quality === 2 ? hdStage(renderer, scene, world, wq === 2) : null; if (!hd) renderer.shadowMap.enabled = false; else if (wq === 2 && !world.hdL) { world.hdL = 1; world.group.traverse(o => { if (o.isHemisphereLight) o.intensity *= .5; }); }
   S = { hd, id, wq, scene, track, world, race, fx, vis, boxes, ents: new Map(), pool: {}, cams: [], t: 0 };
-  warmUp();
+  warmUp(); if (quality === 2 && !EM_3D.some(hdReady)) for (const v of S.vis) v.g.scale.setScalar(.0001); // nenhum modelo baixado ainda: cenário vazio em vez dos bonecos antigos
 }
 // Compila e envia para a GPU tudo que pode aparecer na corrida, antes da largada. Sem isso, o primeiro item ou faísca engasga a TV.
 function warmUp() {
@@ -132,8 +133,15 @@ function render(dt) {
     const spd = c.show || !c.r || c.r.done ? 0 : c.r.boostT > 0 || c.r.frevo > 0 ? .55 : clamp((Math.abs(c.r.v) - 29) * .04, 0, .2); c.ln = dampf(c.ln || 0, spd, 9, dt); S.fx.setLines(c.ln, S.t, c.cam.aspect);
     for (const q of S.boxes) q.o.visible = q.k > .02 && Math.hypot(q.b.x - cp.x, q.b.z - cp.z) < fb;
     if (S.world.group.userData.onCamera) S.world.group.userData.onCamera(c.cam);
-    if (S.hd) S.hd.follow(c.cam); renderer.render(S.scene, c.cam); }
-  renderer.setScissorTest(false); if (rt) { rt.scissorTest = false; rt.viewport.set(0, 0, W, H); renderer.setRenderTarget(null); renderer.setViewport(0, 0, W, H); post.finish(); }
+    if (S.hd) S.hd.follow(c.cam); espelha(c, rt); renderer.render(S.scene, c.cam); }
+  renderer.setScissorTest(false); if (rt) { rt.scissorTest = false; rt.viewport.set(0, 0, W, H); renderer.setRenderTarget(null); renderer.setViewport(0, 0, W, H); post.finish(cams, S.world, dt, S.t); }
+}
+// reflexo planar (água ou asfalto molhado): só com 1 ou 2 telas e efeitos completos, porque desenha a cena de novo
+function espelha(c, rt) {
+  const w = S.world; if (!S.hd) return; const y = w.molhado ? (c.r ? c.r.y : 0) + .02 : w.agua && w.agua.y; if (!rt || post.nivel < 2 || S.cams.length > 2 || y === undefined || y === null) return semReflexo();
+  for (const v of S.vis) v.m.detail(false, 99); renderer.setScissorTest(false); reflexo(renderer, S.scene, c.cam, y, c.px[2] * .4, c.px[3] * .4, w.molhado ? null : w.agua.caixa);
+  const cp = c.cam.position; for (const v of S.vis) { const D = Math.hypot(v.r.x - cp.x, v.r.z - cp.z); v.m.detail(D < 34, Math.hypot(D, v.r.y - cp.y)); }
+  renderer.setRenderTarget(rt); renderer.setScissorTest(S.cams.length > 1);
 }
 function setVP(rt, x, y, w, h) { if (rt) rt.viewport.set(x, y, w, h); else renderer.setViewport(x, y, w, h); }
 function setSC(rt, x, y, w, h) { if (rt) rt.scissor.set(x, y, w, h); else renderer.setScissor(x, y, w, h); }
@@ -214,7 +222,7 @@ function finishRace() {
   results = list; phase = 'results'; for (let i = 0; i < 8; i++) audio.engine(i, null); S.cams = []; setCams([{ vp: [0, 0, 1, 1], show: true }]); ui.hideAll(); ui.results({ list, track: trackId }); audio.finalLap(false); audio.music('results'); for (const p of players.values()) p.ready = false; pushState();
 }
 const wait = document.createElement('div'); wait.style.cssText = 'position:absolute;left:0;right:0;top:42%;text-align:center;z-index:40;font:italic 800 6vh Mont,sans-serif;text-transform:uppercase;color:#ffc72c;text-shadow:0 .7vh 0 #1a1033;display:none'; wait.textContent = 'Preparando a pista…'; document.body.appendChild(wait);
-let asking = false; function askStart(next) { if (asking || phase === 'race') return; asking = true; ui.hideAll(); wait.style.display = 'block'; setTimeout(() => { asking = false; if (next) nextTrack(); startRace(); wait.style.display = 'none'; if (phase !== 'race') pushState(); }, 60); }
+let asking = false; function askStart(next) { if (asking || phase === 'race') return; asking = true; ui.hideAll(); wait.style.display = 'block'; const t0 = performance.now(), vai = () => { if (!prontos() && performance.now() - t0 < 9000) return setTimeout(vai, 120); asking = false; if (next) nextTrack(); startRace(); wait.style.display = 'none'; if (phase !== 'race') pushState(); }; setTimeout(vai, 60); }
 ui.on('start', () => phase === 'results' ? askStart(true) : askStart()); ui.on('track', pickTrack); ui.on('again', () => { if (phase === 'results') askStart(true); }); ui.on('lobby', () => toLobby()); ui.on('click', () => audio.sfx('click')); ui.on('solo', () => { addPlayer('kb', 'Controle'); askStart(); });
 
 // ---------- teclado ----------
@@ -250,19 +258,27 @@ function tick(dt) {
   }
 }
 // ---------- ritmo: decide resolução e 60/30 fps ----------
-const views = () => phase === 'race' && S ? S.cams.length : 1, bucket = () => { const n = views(); return n < 2 ? 1 : n < 3 ? 2 : n < 5 ? 4 : 8; }, KEY = 'ladeira-ritmo-2';
+const views = () => phase === 'race' && S ? S.cams.length : 1, bucket = () => { const n = views(); return n < 2 ? 1 : n < 3 ? 2 : n < 5 ? 4 : 8; }, KEY = 'ladeira-ritmo-3';
 let memo = {}; try { memo = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 const G = { sum: 0, n: 0, skip: 5, fps: 0, bad: 0 };
-function applyPace() { if (fixedS || Q.get('fps')) return; const m = memo[bucket()]; if (m) { resH = m.h; cap30 = m.c; } G.sum = G.n = G.bad = 0; G.skip = 4; resize(); }
+function applyPace() { if (fixedS || Q.get('fps')) return; const m = memo[bucket()]; if (post) { usePost = true; post.nivel = 2; } if (m) { resH = m.h; cap30 = m.c; if (post && m.n !== undefined) { usePost = m.n > 0; post.nivel = m.n || 1; } } G.sum = G.n = G.bad = 0; G.skip = 4; resize(); }
 function adapt(raw) {
   if (document.hidden || raw > .3) return; if (G.skip > 0) { G.skip -= raw; return; } G.sum += raw; G.n++; if (G.sum < 2) return;
   const ms = G.sum / G.n * 1000; G.fps = Math.round(1000 / ms); G.sum = G.n = 0; label(); if (fixedS || Q.get('fps')) return;
   const cur = Math.min(resH, nativeH()), i = LV.findIndex(v => v < cur), floor = views() > 4 ? 600 : 720, bad = cap30 ? ms > 36.5 : ms > 19.2; if (!bad) { G.bad = 0; return; } if (++G.bad < 2) return; G.bad = 0; // só age se continuar ruim
-  if (usePost) usePost = false; else if (i >= 0 && LV[i] >= floor) resH = LV[i]; else if (!cap30) { cap30 = true; resH = isTV ? 900 : 1080; } else if (cur > 600) resH = 600; else return;
-  memo[bucket()] = { h: resH, c: cap30 }; try { localStorage.setItem(KEY, JSON.stringify(memo)); } catch (e) {} G.skip = .8; resize();
+  if (usePost && post.nivel > 1) post.nivel = 1; else if (usePost && cur <= 900) usePost = false; else if (i >= 0 && LV[i] >= floor) resH = LV[i]; else if (!cap30) { cap30 = true; resH = isTV ? 900 : 1080; } else if (cur > 600) resH = 600; else return;
+  memo[bucket()] = { h: resH, c: cap30, n: usePost ? post.nivel : 0 }; try { localStorage.setItem(KEY, JSON.stringify(memo)); } catch (e) {} G.skip = .8; resize();
 }
-let lab = null; function label() { if (!lab) { lab = document.createElement('div'); lab.style.cssText = 'position:absolute;left:10px;bottom:4px;z-index:50;font:700 13px Arial;color:#fff;opacity:.6;pointer-events:none'; document.body.appendChild(lab); } const t = `teste novo · ${H}p · ${cap30 ? 'alvo 30' : 'alvo 60'} · ${G.fps || '--'} qps`; if (lab.textContent !== t) lab.textContent = t; lab.style.display = 'block'; }
+let lab = null; const medidor = /teste/.test(location.pathname) || Q.has('fps'); function label() { if (!medidor) return; if (!lab) { lab = document.createElement('div'); lab.style.cssText = 'position:absolute;left:10px;bottom:4px;z-index:50;font:700 13px Arial;color:#fff;opacity:.6;pointer-events:none'; document.body.appendChild(lab); } const t = `teste novo · ${H}p · ${cap30 ? 'alvo 30' : 'alvo 60'} · ${G.fps || '--'} qps`; if (lab.textContent !== t) lab.textContent = t; lab.style.display = 'block'; }
 
-const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); if (quality === 2) Promise.all(EM_3D.flatMap(i => [loadHD(i + '-leve'), loadHD(i)])).then(() => { if (phase === 'lobby') demo(); }).catch(e => console.error(e)); };
+// Modelos: um por vez, começando por quem já foi escolhido; versão leve de todos antes das completas. Não baixa durante a corrida, para não engasgar.
+const pedidos = new Set(), pausa = ms => new Promise(r => setTimeout(r, ms));
+async function baixaModelos() {
+  for (let n = 1, erro = 0; ; ) { const esc = [...players.values()].map(p => p.char), i = [...esc.map(c => c + '-leve'), ...EM_3D.map(c => c + '-leve'), ...esc, ...EM_3D].find(c => !pedidos.has(c)); if (!i) return;
+    if (phase === 'race') { await pausa(500); continue; } pedidos.add(i);
+    try { await loadHD(i); if ((n === 2 || n === 9) && phase === 'lobby') demo(); n++; } catch (e) { pedidos.delete(i); if (++erro > 20) return console.error(e); await pausa(1500); } await pausa(30); }
+}
+const prontos = () => quality < 2 || [...players.values()].every(p => hdReady(p.char));
+const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); if (quality === 2) baixaModelos(); };
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('40px Lilita'), document.fonts.load('800 40px Mont'), document.fonts.load('italic 800 40px Mont')]).then(boot, boot); setTimeout(boot, 2500); // placas 3D usam a fonte
-window.__game = { loadHD, get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.__game = { loadHD, post, get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, nivel: post && post.nivel, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
