@@ -8,6 +8,7 @@ import { TRACK_DEFS, createWorld } from './worlds.js';
 import { createNet } from './net.js';
 import { createAudio } from './audio.js';
 import { createUI } from './ui.js';
+import { hdStage, loadHD } from './hd.js';
 
 const Q = new URLSearchParams(location.search), UA = navigator.userAgent;
 const isTV = /Tizen|Web0S|WebOS|SMART-?TV|SmartTV|BRAVIA|AFT[A-Z]|GoogleTV|Android TV|CrKey|HbbTV|VIDAA|Roku/i.test(UA);
@@ -44,7 +45,8 @@ function buildStage(id, entrants, opts) {
   const vis = race.racers.map(r => { const m = createRacer(r.char, { color: r.color, quality: rq }); const g = new THREE.Group(); g.add(m.group); scene.add(g);
     const bubble = createBubble(); bubble.visible = false; g.add(bubble); return { r, m, g, bubble, tilt: new THREE.Quaternion(), tag: r.pid ? nameTag(r, scene) : null }; });
   const boxes = race.boxes.map((b, i) => { const o = createItemBox(lite ? 0 : 2); o.position.set(b.x, b.y - 1, b.z); scene.add(o); return { b, o, k: 1, off: i * .7 }; });
-  S = { id, wq, scene, track, world, race, fx, vis, boxes, ents: new Map(), pool: {}, cams: [], t: 0 };
+  const hd = wq === 2 ? hdStage(renderer, scene, world) : null; if (!hd) renderer.shadowMap.enabled = false; else if (!world.hdL) { world.hdL = 1; world.group.traverse(o => { if (o.isHemisphereLight) o.intensity *= .5; }); }
+  S = { hd, id, wq, scene, track, world, race, fx, vis, boxes, ents: new Map(), pool: {}, cams: [], t: 0 };
   warmUp();
 }
 // Compila e envia para a GPU tudo que pode aparecer na corrida, antes da largada. Sem isso, o primeiro item ou faísca engasga a TV.
@@ -56,8 +58,8 @@ function warmUp() {
   for (const [o, v, f] of back) { o.visible = v; o.frustumCulled = f; }
 }
 function disposeStage(keep) {
-  S.vis.forEach(v => v.m.dispose()); if (keep) { kept = { track: S.track, world: S.world }; S.scene.remove(S.world.group); } else S.world.dispose(); S.fx.dispose();
-  S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
+  S.vis.forEach(v => v.m.dispose()); if (S.hd) S.hd.dispose(); if (keep) { kept = { track: S.track, world: S.world }; S.scene.remove(S.world.group); } else S.world.dispose(); S.fx.dispose();
+  S.scene.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   renderer.renderLists.dispose(); S = null;
 }
 function nameTag(r, scene) {
@@ -98,7 +100,7 @@ function camFollow(c, dt) {
   c.yaw = wrap(c.yaw + wrap(target - c.yaw) * (1 - Math.exp(-6.5 * dt))); c.y = dampf(c.y, r.y, r.air ? 7 : 14, dt); c.sl = dampf(c.sl, r.slope || 0, 4, dt);
   c.shake = Math.max(0, c.shake - dt * 2.2); const portrait = cam.aspect < 1.1 ? 1.12 : 1;
   const bz = r.boostT > 0 || r.frevo > 0; c.fov = dampf(c.fov, (cam.aspect < 1.1 ? 74 : 64) + Math.abs(r.v) * .22 + (bz ? 13 : 0), 5, dt); cam.fov = c.fov;
-  let d = 6.1 * portrait, h = 2.95 * portrait, yaw = c.yaw, look = 5;
+  const pt = S.hd ? .84 : 1; let d = 6.1 * portrait * pt, h = 2.95 * portrait * pt, yaw = c.yaw, look = 5;
   if (r.done && phase !== 'lobby') { c.orbit = Math.min(1, c.orbit + dt * .5); const e = c.orbit * c.orbit * (3 - 2 * c.orbit); yaw += e * Math.PI * .86; h -= e * .9; look *= 1 - e; }
   if (S.race.phase === 'count') { const e = clamp(1 - S.race.clock / 2.6, 0, 1), k = e * e * (3 - 2 * e); yaw += k * 2.4; d += k * 5; h += k * 3.5; look *= 1 - k; }
   const sh = c.shake * c.shake * .5, j = () => (Math.random() - .5) * sh;
@@ -130,7 +132,7 @@ function render(dt) {
     const spd = c.show || !c.r || c.r.done ? 0 : c.r.boostT > 0 || c.r.frevo > 0 ? .55 : clamp((Math.abs(c.r.v) - 29) * .04, 0, .2); c.ln = dampf(c.ln || 0, spd, 9, dt); S.fx.setLines(c.ln, S.t, c.cam.aspect);
     for (const q of S.boxes) q.o.visible = q.k > .02 && Math.hypot(q.b.x - cp.x, q.b.z - cp.z) < fb;
     if (S.world.group.userData.onCamera) S.world.group.userData.onCamera(c.cam);
-    renderer.render(S.scene, c.cam); }
+    if (S.hd) S.hd.follow(c.cam); renderer.render(S.scene, c.cam); }
   renderer.setScissorTest(false); if (rt) { rt.scissorTest = false; rt.viewport.set(0, 0, W, H); renderer.setRenderTarget(null); renderer.setViewport(0, 0, W, H); post.finish(); }
 }
 function setVP(rt, x, y, w, h) { if (rt) rt.viewport.set(x, y, w, h); else renderer.setViewport(x, y, w, h); }
@@ -263,4 +265,4 @@ let lab = null; function label() { if (!lab) { lab = document.createElement('div
 
 const boot = () => { if (boot.ok) return; boot.ok = true; resize(); demo(); audio.music('menu'); pushState(); requestAnimationFrame(t => { prev = t; frame(t); }); };
 if (document.fonts && document.fonts.load) document.fonts.load('40px Lilita').then(boot, boot); setTimeout(boot, 2500); // placas 3D usam a fonte
-window.__game = { get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.__game = { loadHD, get S() { return S; }, get phase() { return phase; }, players, startRace, addPlayer, toLobby, pickTrack, finishRace, tick, render, renderer, stats: () => ({ fps: G.fps, H, W, cap30, quality, usePost, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

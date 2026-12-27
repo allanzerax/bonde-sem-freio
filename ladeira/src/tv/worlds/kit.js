@@ -1,6 +1,7 @@
 // Kit de construção de cenários: tudo vira poucas malhas mescladas, divididas em blocos ao longo da pista.
 import * as THREE from 'three';
 import { SHOULDER } from '../track.js';
+import { granula } from '../hd.js';
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -35,6 +36,15 @@ export const T = {
   leaf: tpl((() => { const g = new THREE.PlaneGeometry(1, 1, 2, 4).rotateX(-Math.PI / 2).translate(0, 0, .5); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), x = p.getX(i); p.setX(i, x * Math.sin(Math.PI * Math.pow(z * .94 + .05, .7))); p.setY(i, .35 * Math.sin(z * 2.2) - 1.0 * z * z * z * .75 - Math.abs(x) * .28); } g.computeVertexNormals(); return g; })()),
 };
 
+// modo caprichado: moldes mais finos e caixas com quina arredondada em medida real
+const FINO = new Map([[T.ball, tpl(domeSmooth(1, 3))], [T.ball0, tpl(domeSmooth(1, 2))], [T.cyl, tpl(new THREE.CylinderGeometry(1, 1, 1, 18).translate(0, .5, 0))], [T.cyl6, tpl(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).translate(0, .5, 0))], [T.trunk, tpl(new THREE.CylinderGeometry(.6, 1, 1, 12, 1, true).translate(0, .5, 0))], [T.cone, tpl(new THREE.ConeGeometry(1, 1, 18).translate(0, .5, 0))], [T.dome, tpl(new THREE.SphereGeometry(1, 18, 7, 0, Math.PI * 2, 0, Math.PI / 2))]]), CH = new Map();
+const COPA = (() => { const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, f = (x, y, z) => Math.abs(Math.sin(x * 5.1 + y * 2.3) * Math.sin(y * 5.7 + z * 2.9) * Math.sin(z * 5.3 + x * 3.1)); const h = (x, y, z) => .93 + .2 * Math.pow(f(x, y, z), .6), n = [], v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(.31, .77, .55); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const P = w => { const l = w.length(); w.divideScalar(l); return w.multiplyScalar(h(w.x, w.y, w.z)); }; a.crossVectors(v, up).normalize(); b.crossVectors(v, a); const e = .04, c = P(v.clone()), q = P(v.clone().addScaledVector(a, e)).sub(c), r = P(v.clone().addScaledVector(b, e)).sub(c), m = q.cross(r).normalize(); if (m.dot(v) < 0) m.negate(); p.setXYZ(i, c.x, c.y, c.z); n.push(m.x, m.y, m.z); } g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return tpl(g); })();
+function chanfro(sx, sy, sz) {
+  const q = v => Math.round(v * 20) / 20, key = q(sx) + ',' + q(sy) + ',' + q(sz); let t = CH.get(key); if (t) return t; const S = [sx, sy, sz], r = Math.min(.14, Math.min(...S) * .28), p = [], n = [], ix = [];
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) { const u = (a + 1) % 3, v = (a + 2) % 3, b = p.length / 3, cu = [-1, -1, 1, 1], ku = [0, 1, 1, 0]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const P = [0, 0, 0], N = [0, 0, 0], A = [-1, -1, 1, 1], eu = i === 0 || i === 3, ev = j === 0 || j === 3; P[a] = s * S[a] / 2; P[u] = A[i] * (S[u] / 2 - (eu ? 0 : r)); P[v] = A[j] * (S[v] / 2 - (ev ? 0 : r)); if (eu || ev) { const c = P.map((w, k) => clamp(w, -S[k] / 2 + r, S[k] / 2 - r)), d = P.map((w, k) => w - c[k]), l = Math.hypot(...d); for (let k = 0; k < 3; k++) { N[k] = d[k] / l; P[k] = c[k] + N[k] * r; } } else N[a] = s; p.push(P[0] / sx, P[1] / sy + .5, P[2] / sz); n.push(N[0] * sx, N[1] * sy, N[2] * sz); }
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const k = b + i * 4 + j; s > 0 ? ix.push(k, k + 4, k + 1, k + 1, k + 4, k + 5) : ix.push(k, k + 1, k + 4, k + 1, k + 5, k + 4); } }
+  t = { p, n, ix, cnt: p.length / 3, y0: 0, yh: 1 }; CH.set(key, t); return t;
+}
 class Bucket {
   constructor(uv) { this.p = []; this.n = []; this.c = []; this.w = []; this.i = []; this.uv = uv ? [] : null; }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('sway', new THREE.Float32BufferAttribute(this.w, 1)); if (this.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.setIndex(this.i); g.computeBoundingSphere(); g.boundingSphere.radius += 1.5; return g; }
@@ -53,7 +63,7 @@ export class Kit {
         : `#include <begin_vertex>\n vPul=1.0; if (sway > 0.0) { transformed.x += sin(uT * 1.7 + position.x * 0.13 + position.z * 0.2) * sway; transformed.z += cos(uT * 1.3 + position.x * 0.17) * sway * 0.7; }
            else if (sway < 0.0) { transformed.y += abs(sin(uT * (4.5 + floor(-sway) * .37) + floor(-sway) * 1.7)) * fract(-sway) ; }`);
       s.fragmentShader = 'varying float vPul;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vPul;'); }; m.customProgramCacheKey = () => glow ? 'g' : 's'; return this.own(m); };
-    this.mat = { solid: sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false), glow: sway(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), true) };
+    this.mat = { solid: quality === 2 ? granula(sway(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .72, envMapIntensity: .55 }), false), .16, 1.7, 's') : sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false), glow: sway(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), true) };
   }
   own(o) { this.disp.push(o); return o; }
   // bloco pelo trecho de pista mais próximo
@@ -65,6 +75,7 @@ export class Kit {
   claim(x, z, r) { if (!this.free(x, z, r)) return false; this.occ.push([x, z, r]); return true; }
   // adiciona molde. o: {rx,ry,rz, top (cor do topo), glow, sway, uv:[u0,v0,u1,v1]}
   add(t, x, y, z, sx, sy, sz, color, o = {}) {
+    if (this.q === 2 && !o.uv) { if (t === T.box && Math.min(sx, sy, sz) > .1) t = chanfro(sx, sy, sz); else t = (t === T.ball || t === T.ball0) && sx > .8 ? COPA : FINO.get(t) || t; }
     Q.setFromEuler(E.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')); M.compose(P.set(x, y, z), Q, SC.set(sx, sy, sz));
     if (this.root) M.premultiply(this.root);
     const b = this.bucket(o.bk || (o.uv) ? o.bk || 'sign' : o.glow ? 'glow' : 'solid'), base = b.p.length / 3, e = M.elements, c0 = C(color), c1 = o.top ? C(o.top) : c0, w = o.sway || 0;
@@ -100,7 +111,7 @@ export class Kit {
   // o: {tex:canvas, texLen, curb:[a,b], shoulder:cor, shoulder2, wall:fn(kit,sample) | {a,b,h}, road(s,lat)->Color mult, lift}
   road(o) {
     const T0 = this.track, n = T0.n, K = this.K, tex = this.own(new THREE.CanvasTexture(o.tex)); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.q ? 8 : 4;
-    const mat = this.own(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true })); this.roadMat = mat; if (o.emissive) { mat.emissive = C(o.emissive); mat.emissiveMap = tex; }
+    const mat = this.own(this.q === 2 ? granula(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: .8, envMapIntensity: .5 }), .3, 3.1, 'r') : new THREE.MeshLambertMaterial({ map: tex, vertexColors: true })); this.roadMat = mat; if (o.emissive) { mat.emissive = C(o.emissive); mat.emissiveMap = tex; }
     const L = [-1, -.6, -.2, .2, .6, 1], reps = Math.round(T0.length / o.texLen), white = C('#fff');
     for (let k = 0; k < K; k++) {
       const a = Math.ceil(k * n / K), b = Math.ceil((k + 1) * n / K), p = [], c = [], uv = [], ix = [], nn = [];
@@ -151,7 +162,7 @@ export class Kit {
     this.ground = (x, z) => { const u = clamp((x - x0) / cell, 0, N - .001), v = clamp((z - z0) / cell, 0, N - .001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * (N + 1) + i, h = H; return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + N + 1] - h[k]) * b : h[k + N + 2] + (h[k + N + 1] - h[k + N + 2]) * (1 - a) + (h[k + 1] - h[k + N + 2]) * (1 - b); };
     const p = [], c = [], ix = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = j * (N + 1) + i, x = x0 + i * cell, z = z0 + j * cell; p.push(x, H[k], z); const co = color(x, z, H[k], D[k], noise(x * .05, z * .05), hash2(i, j)); c.push(co.r, co.g, co.b); if (i < N && j < N) ix.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2); }
     const g = this.own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, this.own(new THREE.MeshLambertMaterial({ vertexColors: true }))); m.receiveShadow = true; this.group.add(m); this.terrainMesh = m;
+    const m = new THREE.Mesh(g, this.own(this.q === 2 ? granula(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, envMapIntensity: .5 }), .42, 1.1, 't') : new THREE.MeshLambertMaterial({ vertexColors: true }))); m.receiveShadow = true; this.group.add(m); this.terrainMesh = m;
   }
   // ---------- céu ----------
   sky(stops, { sun, sunColor, sunSize = 40, halo = .6, stars = 0, moon } = {}) { // stops: [[altura -1..1, cor]...]
@@ -214,7 +225,7 @@ export class Kit {
   fan(x, y, z, ry, cols, skin) { const r = this.r, id = 1 + (r() * 7 | 0), w = -(id + .12 + r() * .3), c = cols[r() * cols.length | 0]; this.put(x, y, z, ry, k => { const o = { sway: w }; k.add(T.cyl6, 0, 0, 0, .28, .9, .24, mix(c, '#000', .35), { ...o, top: c }); k.add(T.ball0, 0, 1.18, 0, .27, .29, .27, skin[r() * skin.length | 0], o); if (r() < .6) k.add(T.dome, 0, 1.24, 0, .3, .28, .3, cols[r() * cols.length | 0], o); const up = r() < .6 ? 1.0 : -.2; for (const e of [-1, 1]) k.box(e * .34, up > 0 ? .75 : .3, 0, .12, .55, .12, c, o); }); }
   // fecha as malhas
   build({ farFog = false } = {}) {
-    for (const k in this.b) { const [name, ch] = k.split('|'); const g = this.own(this.b[k].geo()); let mat = this.mat[name]; if (ch === 'far') { const o = mat; mat = this.own(name === 'glow' ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: farFog }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: farFog })); if (name === 'sign') mat = o; if (name === 'win') { mat = this.own(o.clone()); mat.fog = false; } }
+    for (const k in this.b) { const [name, ch] = k.split('|'); const g = this.own(this.b[k].geo()); let mat = this.mat[name]; if (ch === 'far') { const o = mat; mat = this.own(name === 'glow' ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: farFog }) : this.q === 2 ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: farFog, roughness: 1, envMapIntensity: 1.15 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: farFog })); if (name === 'sign') mat = o; if (name === 'win') { mat = this.own(o.clone()); mat.fog = false; } }
       const m = new THREE.Mesh(g, mat); m.name = k; m.matrixAutoUpdate = false; m.castShadow = name === 'solid' && ch !== 'far'; m.receiveShadow = m.castShadow; this.group.add(m); }
     this.b = {};
   }

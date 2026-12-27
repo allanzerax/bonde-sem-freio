@@ -2,6 +2,7 @@ import { Group, Mesh, Object3D, Color, SphereGeometry, PlaneGeometry, CanvasText
 import { vinyl } from './racers/kit.js';
 export { setLite, setLight } from './racers/kit.js';
 import { DEFS, wheels, steerPart, arm, eyes } from './racers/chars.js';
+import { createHD, hdReady } from './hd.js';
 import { buildItem, buildBox } from './racers/items.js';
 
 const cache = {};
@@ -20,6 +21,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = 0; this.v = 0; } step(t, dt) { this.v += ((t - this.x)*this.k - this.v*this.c)*dt; this.x += this.v*dt; return this.x; } }
 
 export function createRacer(charId, { quality = 2 } = {}) {
+  if (hdReady(charId)) return createHD(charId);
   const { d, G } = model(charId, quality), mat = vinyl(), U = mat.userData.u;
   const group = new Group(), body = new Group(), mesh = (g, par, at) => { const m = new Mesh(g, mat); m.castShadow = quality > 1; if (at) m.position.set(...at); par.add(m); return m; };
   group.add(body); group.name = 'racer-' + charId;
